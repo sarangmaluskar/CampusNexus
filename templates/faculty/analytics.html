@@ -1,0 +1,58 @@
+{% extends "portal_base.html" %}
+{% block title %}Student Performance Analytics | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Student Performance Analytics</h3>
+    <p class="text-muted small mb-0">Average marks, pass rates, and attendance across your assigned subjects.</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="cn-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Subject-Wise Performance &amp; Attendance (%)</h6>
+            <canvas id="facultyPerfChart" height="150"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="cn-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Subject Breakdown</h6>
+            <div class="d-grid gap-2">
+                {% for st in subject_stats %}
+                <div class="p-3 rounded-3 border">
+                    <div class="fw-bold">{{ st.code }} - {{ st.name }}</div>
+                    <div class="small text-muted mt-1">
+                        Avg Score: <strong>{{ st.avg_marks }}%</strong> &bull;
+                        Pass Rate: <strong class="text-success">{{ st.pass_rate }}%</strong> &bull;
+                        Attendance: <strong>{{ st.attendance_rate }}%</strong>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-muted small">No assigned subjects yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{{ subject_stats|json_script:"facultyStatsData" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const stats = JSON.parse(document.getElementById("facultyStatsData").textContent);
+    new Chart(document.getElementById("facultyPerfChart"), {
+        type: "bar",
+        data: {
+            labels: stats.map(s => s.code),
+            datasets: [
+                { label: "Avg Score (%)", data: stats.map(s => s.avg_marks), backgroundColor: "#6D28D9", borderRadius: 6 },
+                { label: "Pass Rate (%)", data: stats.map(s => s.pass_rate), backgroundColor: "#10B981", borderRadius: 6 },
+                { label: "Attendance (%)", data: stats.map(s => s.attendance_rate), backgroundColor: "#0EA5E9", borderRadius: 6 }
+            ]
+        },
+        options: { scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+});
+</script>
+{% endblock %}

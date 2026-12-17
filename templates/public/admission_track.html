@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Track Admission | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="cn-hero py-4">
+    <div class="container">
+        <h1 class="fw-bold mb-1">Track Admission Status</h1>
+        <p class="opacity-75 mb-0">Enter your Application Tracking Number and registered Email address.</p>
+    </div>
+</section>
+<section class="py-5">
+    <div class="container" style="max-width: 760px;">
+        <div class="cn-card p-4 mb-4">
+            <form method="get" class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold">Application Number</label>
+                    <input type="text" name="application_number" value="{{ app_no }}" class="form-control" placeholder="ADM-2026-12345" required>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold">Registered Email</label>
+                    <input type="email" name="email" value="{{ email }}" class="form-control" placeholder="applicant@example.com" required>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn cn-btn-purple w-100">Check</button>
+                </div>
+            </form>
+        </div>
+
+        {% if searched %}
+            {% if application %}
+            <div class="cn-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <span class="small text-muted">Application ID</span>
+                        <h4 class="fw-bold mb-0">{{ application.application_number }}</h4>
+                    </div>
+                    <span class="badge fs-6 bg-{% if application.status == 'approved' %}success{% elif application.status == 'rejected' %}danger{% else %}warning text-dark{% endif %}">
+                        {{ application.status|upper }}
+                    </span>
+                </div>
+                <hr>
+                <div class="row g-2 small">
+                    <div class="col-sm-6"><strong>Applicant:</strong> {{ application.full_name }}</div>
+                    <div class="col-sm-6"><strong>Course:</strong> {{ application.course_name }}</div>
+                    <div class="col-sm-6"><strong>Previous Score:</strong> {{ application.previous_percentage }}%</div>
+                    <div class="col-sm-6"><strong>Remarks:</strong> {{ application.remarks|default:"Under admissions committee review" }}</div>
+                    {% if application.generated_student_id %}
+                    <div class="col-12 mt-2">
+                        <div class="alert alert-success mb-0">
+                            <strong>Enrolled Student ID:</strong> {{ application.generated_student_id }} &bull;
+                            <a href="{% url 'student_login' %}" class="fw-bold">Sign in to Student Portal</a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-warning">No admission application matched that Application Number and Email.</div>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "portal_base.html" %}
+{% block title %}Admin Analytics Dashboard | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Executive Campus Analytics</h3>
+        <p class="text-muted small mb-0">Real-time institutional telemetry powered by MongoDB aggregations.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'reports_center' %}" class="btn btn-sm cn-btn-purple"><i class="fa-solid fa-file-export me-1"></i>Export Reports</a>
+        <a href="{% url 'manage_admissions' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-user-check me-1"></i>Review Admissions ({{ analytics.kpis.pending_admissions }})</a>
+    </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="cn-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="small text-muted fw-semibold">Total Students</div>
+                    <div class="h2 fw-bold mb-0 mt-1">{{ analytics.kpis.total_students }}</div>
+                </div>
+                <div class="cn-kpi-icon bg-purple-soft"><i class="fa-solid fa-user-graduate"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="cn-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="small text-muted fw-semibold">Faculty Members</div>
+                    <div class="h2 fw-bold mb-0 mt-1">{{ analytics.kpis.total_faculty }}</div>
+                </div>
+                <div class="cn-kpi-icon bg-navy-soft"><i class="fa-solid fa-chalkboard-user"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="cn-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="small text-muted fw-semibold">Fees Collected</div>
+                    <div class="h2 fw-bold mb-0 mt-1">${{ analytics.kpis.total_fee_collected|floatformat:0 }}</div>
+                </div>
+                <div class="cn-kpi-icon bg-purple-soft"><i class="fa-solid fa-sack-dollar"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="cn-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="small text-muted fw-semibold">Pending Leave / Overdue</div>
+                    <div class="h2 fw-bold mb-0 mt-1">{{ analytics.kpis.pending_leaves }} / <span class="text-danger">{{ analytics.kpis.overdue_books }}</span></div>
+                </div>
+                <div class="cn-kpi-icon bg-navy-soft"><i class="fa-solid fa-bell"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 8 Dynamic Charts Grid -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-xl-3"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Students vs Faculty</h6><canvas id="chartPeople" height="210"></canvas></div></div>
+    <div class="col-md-6 col-xl-3"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Dept. Distribution</h6><canvas id="chartDept" height="210"></canvas></div></div>
+    <div class="col-md-6 col-xl-3"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Attendance Breakdown</h6><canvas id="chartAttendance" height="210"></canvas></div></div>
+    <div class="col-md-6 col-xl-3"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Pass vs Fail Rate</h6><canvas id="chartPassFail" height="210"></canvas></div></div>
+
+    <div class="col-lg-6"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Academic Grade Performance</h6><canvas id="chartGrades" height="160"></canvas></div></div>
+    <div class="col-lg-6"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Monthly Fee Collection ($)</h6><canvas id="chartFees" height="160"></canvas></div></div>
+
+    <div class="col-lg-6"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Admissions Pipeline</h6><canvas id="chartAdmissions" height="150"></canvas></div></div>
+    <div class="col-lg-6"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Library Inventory Status</h6><canvas id="chartLibrary" height="150"></canvas></div></div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="cn-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Recent Admission Applications</h6>
+                <a href="{% url 'manage_admissions' %}" class="small">Manage all</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>App #</th><th>Applicant</th><th>Course</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for a in recent_admissions %}
+                        <tr>
+                            <td><code>{{ a.application_number }}</code></td>
+                            <td>{{ a.full_name }}</td>
+                            <td class="small">{{ a.course_name }}</td>
+                            <td><span class="badge bg-{% if a.status == 'approved' %}success{% elif a.status == 'rejected' %}danger{% else %}warning text-dark{% endif %}">{{ a.status|title }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-muted text-center py-3">No recent admissions.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="cn-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Recent Announcements</h6>
+                <a href="{% url 'announcements_hub' %}" class="small">Publish new</a>
+            </div>
+            <div class="d-grid gap-2">
+                {% for ann in recent_announcements %}
+                <div class="p-2 rounded-3 border">
+                    <div class="d-flex justify-content-between">
+                        <strong class="small">{{ ann.title }}</strong>
+                        <span class="badge bg-purple-soft">{{ ann.target_role }}</span>
+                    </div>
+                    <small class="text-muted">{{ ann.content|truncatechars:85 }}</small>
+                </div>
+                {% empty %}
+                <div class="text-muted small">No announcements posted.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{{ analytics.charts|json_script:"analyticsChartsData" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const charts = JSON.parse(document.getElementById("analyticsChartsData").textContent);
+    const palette = ["#6D28D9", "#1E1B4B", "#0EA5E9", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6"];
+
+    new Chart(document.getElementById("chartPeople"), {
+        type: "doughnut",
+        data: { labels: charts.people.labels, datasets: [{ data: charts.people.data, backgroundColor: ["#6D28D9", "#1E1B4B"] }] },
+        options: { plugins: { legend: { position: "bottom" } } }
+    });
+
+    new Chart(document.getElementById("chartDept"), {
+        type: "pie",
+        data: { labels: charts.department_distribution.labels, datasets: [{ data: charts.department_distribution.data, backgroundColor: palette }] },
+        options: { plugins: { legend: { position: "bottom" } } }
+    });
+
+    new Chart(document.getElementById("chartAttendance"), {
+        type: "doughnut",
+        data: { labels: charts.attendance.labels, datasets: [{ data: charts.attendance.data, backgroundColor: ["#10B981", "#F59E0B", "#EF4444"] }] },
+        options: { plugins: { legend: { position: "bottom" } } }
+    });
+
+    new Chart(document.getElementById("chartPassFail"), {
+        type: "pie",
+        data: { labels: charts.pass_fail.labels, datasets: [{ data: charts.pass_fail.data, backgroundColor: ["#10B981", "#EF4444"] }] },
+        options: { plugins: { legend: { position: "bottom" } } }
+    });
+
+    new Chart(document.getElementById("chartGrades"), {
+        type: "bar",
+        data: { labels: charts.performance.labels, datasets: [{ label: "Students", data: charts.performance.data, backgroundColor: "#7C3AED", borderRadius: 6 }] },
+        options: { scales: { y: { beginAtZero: true } } }
+    });
+
+    new Chart(document.getElementById("chartFees"), {
+        type: "line",
+        data: { labels: charts.monthly_fees.labels, datasets: [{ label: "Collected ($)", data: charts.monthly_fees.data, borderColor: "#6D28D9", backgroundColor: "rgba(109,40,217,0.15)", fill: true, tension: 0.35 }] },
+        options: { scales: { y: { beginAtZero: true } } }
+    });
+
+    new Chart(document.getElementById("chartAdmissions"), {
+        type: "bar",
+        data: { labels: charts.admissions.labels, datasets: [{ label: "Applications", data: charts.admissions.data, backgroundColor: ["#F59E0B", "#10B981", "#EF4444"], borderRadius: 6 }] },
+        options: { indexAxis: "y", scales: { x: { beginAtZero: true } } }
+    });
+
+    new Chart(document.getElementById("chartLibrary"), {
+        type: "bar",
+        data: { labels: charts.library.labels, datasets: [{ label: "Copies", data: charts.library.data, backgroundColor: ["#0EA5E9", "#6D28D9", "#EF4444"], borderRadius: 6 }] },
+        options: { scales: { y: { beginAtZero: true } } }
+    });
+});
+</script>
+{% endblock %}

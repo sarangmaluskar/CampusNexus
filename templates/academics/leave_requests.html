@@ -1,0 +1,72 @@
+{% extends "portal_base.html" %}
+{% block title %}Leave Requests | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div><h3 class="fw-bold mb-1">Leave Applications</h3><p class="text-muted small mb-0">Submit leave requests and track approval status.</p></div>
+    {% if can_apply %}
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#applyLeaveModal"><i class="fa-solid fa-paper-plane me-2"></i>Apply for Leave</button>
+    {% endif %}
+</div>
+
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Applicant</th><th>Type</th><th>Duration</th><th>Reason</th><th>Status</th>{% if can_review %}<th class="text-end">Review</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for lr in pagination.items %}
+                <tr>
+                    <td><div class="fw-semibold">{{ lr.applicant_name }}</div><small class="text-muted text-uppercase">{{ lr.role }}</small></td>
+                    <td><span class="badge bg-purple-soft">{{ lr.leave_type }}</span></td>
+                    <td class="small">{{ lr.start_date }} to {{ lr.end_date }}</td>
+                    <td class="small text-muted">{{ lr.reason }}</td>
+                    <td>
+                        <span class="badge bg-{% if lr.status == 'approved' %}success{% elif lr.status == 'rejected' %}danger{% else %}warning text-dark{% endif %}">{{ lr.status|title }}</span>
+                        {% if lr.reviewed_by %}<div class="small text-muted">By {{ lr.reviewed_by }}</div>{% endif %}
+                    </td>
+                    {% if can_review %}
+                    <td class="text-end">
+                        {% if lr.status == 'pending' %}
+                            {% if current_user.role == 'admin' or lr.role == 'student' %}
+                            <form method="post" class="d-inline">
+                                {% csrf_token %}<input type="hidden" name="action" value="approve"><input type="hidden" name="leave_id" value="{{ lr.id }}">
+                                <button class="btn btn-sm btn-success">Approve</button>
+                            </form>
+                            <form method="post" class="d-inline">
+                                {% csrf_token %}<input type="hidden" name="action" value="reject"><input type="hidden" name="leave_id" value="{{ lr.id }}">
+                                <button class="btn btn-sm btn-outline-danger">Reject</button>
+                            </form>
+                            {% endif %}
+                        {% else %}
+                        <span class="small text-muted">Reviewed</span>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No leave applications found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+
+{% if can_apply %}
+<div class="modal fade" id="applyLeaveModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content"><form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="apply">
+        <div class="modal-header"><h5 class="modal-title">Apply for Leave</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body d-grid gap-3">
+            <div><label class="form-label small fw-semibold">Leave Type</label><select name="leave_type" class="form-select"><option>Medical</option><option>Academic Event</option><option>Personal / Family</option></select></div>
+            <div class="row g-2">
+                <div class="col-6"><label class="form-label small fw-semibold">Start Date</label><input type="date" name="start_date" class="form-control" required></div>
+                <div class="col-6"><label class="form-label small fw-semibold">End Date</label><input type="date" name="end_date" class="form-control" required></div>
+            </div>
+            <div><label class="form-label small fw-semibold">Reason</label><textarea name="reason" rows="3" class="form-control" required></textarea></div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Submit Application</button></div>
+    </form></div></div>
+</div>
+{% endif %}
+{% endblock %}

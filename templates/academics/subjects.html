@@ -1,0 +1,66 @@
+{% extends "portal_base.html" %}
+{% block title %}Manage Subjects | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div><h3 class="fw-bold mb-1">Subjects &amp; Faculty Assignment</h3><p class="text-muted small mb-0">Assign subjects to courses, semesters, credits, and instructors.</p></div>
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#addSubjectModal"><i class="fa-solid fa-plus me-2"></i>Add Subject</button>
+</div>
+
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="row g-2">
+        <div class="col-md-5"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search subject code or name..."></div>
+        <div class="col-md-4"><select name="course_id" class="form-select"><option value="">All Courses</option>{% for c in courses %}<option value="{{ c.id }}" {% if course_filter == c.id %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+        <div class="col-md-3 d-grid"><button class="btn cn-btn-navy" type="submit">Filter</button></div>
+    </div>
+</form>
+
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead><tr><th>Code</th><th>Subject Name</th><th>Course</th><th>Sem</th><th>Credits</th><th>Assigned Faculty</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                {% for s in pagination.items %}
+                <tr>
+                    <td><code>{{ s.code }}</code></td>
+                    <td class="fw-semibold">{{ s.name }}</td>
+                    <td>{{ s.course_code }}</td>
+                    <td>Sem {{ s.semester }}</td>
+                    <td>{{ s.credits }}</td>
+                    <td>{{ s.faculty_name }}</td>
+                    <td class="text-end">
+                        <form method="post" class="d-inline" data-confirm="Delete subject?">
+                            {% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="subject_id" value="{{ s.id }}">
+                            <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No subjects found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+
+<div class="modal fade" id="addSubjectModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content"><form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="create">
+        <div class="modal-header"><h5 class="modal-title">Add Subject</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body d-grid gap-2">
+            <div><label class="form-label small fw-semibold">Subject Name</label><input type="text" name="name" class="form-control" required></div>
+            <div class="row g-2">
+                <div class="col-6"><label class="form-label small fw-semibold">Subject Code</label><input type="text" name="code" class="form-control" required placeholder="CS301"></div>
+                <div class="col-6"><label class="form-label small fw-semibold">Credits</label><input type="number" name="credits" value="4" class="form-control" min="1" max="10"></div>
+            </div>
+            <div class="row g-2">
+                <div class="col-8"><label class="form-label small fw-semibold">Course</label><select name="course_id" class="form-select" required>{% for c in courses %}<option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+                <div class="col-4"><label class="form-label small fw-semibold">Semester</label><input type="number" name="semester" value="1" class="form-control" min="1" max="12"></div>
+            </div>
+            <div><label class="form-label small fw-semibold">Assigned Faculty</label><select name="faculty_id" class="form-select"><option value="">-- Unassigned --</option>{% for f in faculty_list %}<option value="{{ f.id }}">{{ f.full_name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Save Subject</button></div>
+    </form></div></div>
+</div>
+{% endblock %}

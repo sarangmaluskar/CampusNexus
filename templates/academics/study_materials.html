@@ -1,0 +1,60 @@
+{% extends "portal_base.html" %}
+{% block title %}Study Materials | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div><h3 class="fw-bold mb-1">Study Materials &amp; Lecture Notes</h3><p class="text-muted small mb-0">Download lecture slides, lab manuals, and reference documents.</p></div>
+    {% if can_upload %}
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#uploadMatModal"><i class="fa-solid fa-upload me-2"></i>Upload Material</button>
+    {% endif %}
+</div>
+
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="row g-2">
+        <div class="col-md-5"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search materials..."></div>
+        <div class="col-md-4"><select name="subject_id" class="form-select"><option value="">All Subjects</option>{% for s in subjects %}<option value="{{ s.id }}" {% if subject_filter == s.id %}selected{% endif %}>{{ s.code }} - {{ s.name }}</option>{% endfor %}</select></div>
+        <div class="col-md-3 d-grid"><button class="btn cn-btn-navy" type="submit">Filter</button></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    {% for m in pagination.items %}
+    <div class="col-md-6 col-lg-4">
+        <div class="cn-card p-4 h-100 d-flex flex-column">
+            <span class="badge bg-purple-soft align-self-start mb-2">{{ m.subject_name }}</span>
+            <h5 class="fw-bold mb-1">{{ m.title }}</h5>
+            <p class="small text-muted flex-grow-1">{{ m.description|default:"Course reference document." }}</p>
+            <div class="small text-muted mb-3">Uploaded by {{ m.uploaded_by_name }}</div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'download_material' m.id %}" class="btn btn-sm cn-btn-purple flex-grow-1"><i class="fa-solid fa-download me-1"></i>Download</a>
+                {% if can_upload %}
+                <form method="post" data-confirm="Delete study material?">
+                    {% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="material_id" value="{{ m.id }}">
+                    <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12"><div class="alert alert-info">No study materials uploaded yet.</div></div>
+    {% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+
+{% if can_upload %}
+<div class="modal fade" id="uploadMatModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content"><form method="post" enctype="multipart/form-data">
+        {% csrf_token %}<input type="hidden" name="action" value="create">
+        <div class="modal-header"><h5 class="modal-title">Upload Study Material</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body d-grid gap-3">
+            <div><label class="form-label small fw-semibold">Subject</label><select name="subject_id" class="form-select" required>{% for s in subjects %}<option value="{{ s.id }}">{{ s.code }} - {{ s.name }}</option>{% endfor %}</select></div>
+            <div><label class="form-label small fw-semibold">Title</label><input type="text" name="title" class="form-control" required></div>
+            <div><label class="form-label small fw-semibold">Description</label><textarea name="description" rows="2" class="form-control"></textarea></div>
+            <div><label class="form-label small fw-semibold">File (PDF, DOCX, PPTX, TXT, ZIP)</label><input type="file" name="file" class="form-control" required></div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Upload</button></div>
+    </form></div></div>
+</div>
+{% endif %}
+{% endblock %}

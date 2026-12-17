@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}About Us | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="cn-hero py-5">
+    <div class="container">
+        <h1 class="fw-bold mb-2">About {{ college_name }}</h1>
+        <p class="lead opacity-75 mb-0">Shaping technology pioneers and academic excellence since 2005.</p>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-7">
+                <h2 class="fw-bold mb-3">Our Vision &amp; Smart Campus Mission</h2>
+                <p class="text-muted">
+                    {{ college_name }} integrates rigorous engineering, management, and sciences curricula with a unified digital campus infrastructure. Our Smart College Management System empowers students, faculty, and administrators with transparent analytics, automated academic tracking, and paperless workflows.
+                </p>
+                <div class="row g-3 mt-3">
+                    <div class="col-sm-6">
+                        <div class="cn-card p-3">
+                            <h6 class="fw-bold text-primary"><i class="fa-solid fa-award me-2"></i>NAAC A+ Accredited</h6>
+                            <p class="small text-muted mb-0">Recognized for outcome-based curricula and industry research labs.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="cn-card p-3">
+                            <h6 class="fw-bold text-primary"><i class="fa-solid fa-briefcase me-2"></i>96% Placement Record</h6>
+                            <p class="small text-muted mb-0">Strong partnerships with Fortune 500 tech &amp; engineering leaders.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="cn-card p-4">
+                    <h5 class="fw-bold mb-3">Institution at a Glance</h5>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between bg-transparent"><span>Active Students</span><strong>{{ stats.students }}</strong></li>
+                        <li class="list-group-item d-flex justify-content-between bg-transparent"><span>Faculty Members</span><strong>{{ stats.faculty }}</strong></li>
+                        <li class="list-group-item d-flex justify-content-between bg-transparent"><span>Academic Departments</span><strong>{{ stats.departments }}</strong></li>
+                        <li class="list-group-item d-flex justify-content-between bg-transparent"><span>Degree Programs</span><strong>{{ stats.courses }}</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

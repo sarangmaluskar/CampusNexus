@@ -1,0 +1,104 @@
+{% extends "portal_base.html" %}
+{% block title %}Manage Faculty | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Faculty Directory Management</h3>
+        <p class="text-muted small mb-0">Add, update, and organize faculty profiles and login credentials.</p>
+    </div>
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#addFacultyModal"><i class="fa-solid fa-user-plus me-2"></i>Add Faculty</button>
+</div>
+
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="row g-2">
+        <div class="col-md-5"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search name, EMP ID, specialization..."></div>
+        <div class="col-md-4"><select name="department_id" class="form-select"><option value="">All Departments</option>{% for d in departments %}<option value="{{ d.id }}" {% if dept_filter == d.id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+        <div class="col-md-3 d-grid"><button class="btn cn-btn-navy" type="submit">Filter</button></div>
+    </div>
+</form>
+
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead><tr><th>Emp ID</th><th>Name &amp; Email</th><th>Department</th><th>Designation</th><th>Qualification</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for f in pagination.items %}
+                <tr>
+                    <td><code>{{ f.employee_id }}</code></td>
+                    <td><div class="fw-semibold">{{ f.full_name }}</div><small class="text-muted">{{ f.email }}</small></td>
+                    <td>{{ f.department_name }}</td>
+                    <td>{{ f.designation }}</td>
+                    <td>{{ f.qualification }} ({{ f.experience_years }} yrs)</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editFac{{ f.id }}"><i class="fa-solid fa-pen"></i></button>
+                        <form method="post" class="d-inline" data-confirm="Delete faculty member and login?">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="faculty_id" value="{{ f.id }}">
+                            <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+
+                <div class="modal fade" id="editFac{{ f.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="update">
+                                <input type="hidden" name="record_id" value="{{ f.id }}">
+                                <div class="modal-header"><h5 class="modal-title">Edit {{ f.employee_id }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                <div class="modal-body d-grid gap-2">
+                                    <div><label class="form-label small fw-semibold">Full Name</label><input type="text" name="full_name" value="{{ f.full_name }}" class="form-control" required></div>
+                                    <div><label class="form-label small fw-semibold">Email</label><input type="email" name="email" value="{{ f.email }}" class="form-control" required></div>
+                                    <div><label class="form-label small fw-semibold">Phone</label><input type="text" name="phone" value="{{ f.phone }}" class="form-control" required></div>
+                                    <div><label class="form-label small fw-semibold">Department</label><select name="department_id" class="form-select">{% for d in departments %}<option value="{{ d.id }}" {% if d.id == f.department_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+                                    <div class="row g-2">
+                                        <div class="col-6"><label class="form-label small fw-semibold">Designation</label><input type="text" name="designation" value="{{ f.designation }}" class="form-control"></div>
+                                        <div class="col-6"><label class="form-label small fw-semibold">Qualification</label><input type="text" name="qualification" value="{{ f.qualification }}" class="form-control"></div>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-8"><label class="form-label small fw-semibold">Specialization</label><input type="text" name="specialization" value="{{ f.specialization }}" class="form-control"></div>
+                                        <div class="col-4"><label class="form-label small fw-semibold">Exp (Yrs)</label><input type="number" name="experience_years" value="{{ f.experience_years }}" class="form-control"></div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Save</button></div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No faculty members found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+
+<div class="modal fade" id="addFacultyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create">
+                <div class="modal-header"><h5 class="modal-title">Add Faculty Member</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body d-grid gap-2">
+                    <div><label class="form-label small fw-semibold">Full Name</label><input type="text" name="full_name" class="form-control" required></div>
+                    <div><label class="form-label small fw-semibold">Email</label><input type="email" name="email" class="form-control" required></div>
+                    <div><label class="form-label small fw-semibold">Phone</label><input type="text" name="phone" class="form-control" value="+1 555 010 5566" required></div>
+                    <div><label class="form-label small fw-semibold">Department</label><select name="department_id" class="form-select" required>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+                    <div class="row g-2">
+                        <div class="col-6"><label class="form-label small fw-semibold">Designation</label><input type="text" name="designation" class="form-control" value="Assistant Professor"></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Qualification</label><input type="text" name="qualification" class="form-control" value="Ph.D."></div>
+                    </div>
+                    <div><label class="form-label small fw-semibold">Specialization</label><input type="text" name="specialization" class="form-control" placeholder="Distributed Systems & AI"></div>
+                    <div><label class="form-label small fw-semibold">Initial Password</label><input type="text" name="password" value="Faculty@123" class="form-control" required></div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Create Faculty</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

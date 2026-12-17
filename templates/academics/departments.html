@@ -1,0 +1,82 @@
+{% extends "portal_base.html" %}
+{% block title %}Manage Departments | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Academic Departments</h3>
+        <p class="text-muted small mb-0">Create, edit, and manage academic departments.</p>
+    </div>
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#addDeptModal"><i class="fa-solid fa-plus me-2"></i>Add Department</button>
+</div>
+
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="input-group">
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search departments by name, code, or HOD...">
+        <button class="btn cn-btn-navy" type="submit">Search</button>
+    </div>
+</form>
+
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead><tr><th>Code</th><th>Department Name</th><th>Head of Department</th><th>Est.</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for d in pagination.items %}
+                <tr>
+                    <td><span class="badge bg-purple-soft">{{ d.code }}</span></td>
+                    <td><div class="fw-semibold">{{ d.name }}</div><small class="text-muted">{{ d.description|truncatechars:70 }}</small></td>
+                    <td>{{ d.hod_name|default:"-" }}</td>
+                    <td>{{ d.established_year }}</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editDept{{ d.id }}"><i class="fa-solid fa-pen"></i></button>
+                        <form method="post" class="d-inline" data-confirm="Delete department?">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="department_id" value="{{ d.id }}">
+                            <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                <div class="modal fade" id="editDept{{ d.id }}" tabindex="-1">
+                    <div class="modal-dialog"><div class="modal-content"><form method="post">
+                        {% csrf_token %}<input type="hidden" name="action" value="update"><input type="hidden" name="department_id" value="{{ d.id }}">
+                        <div class="modal-header"><h5 class="modal-title">Edit Department</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                        <div class="modal-body d-grid gap-2">
+                            <div><label class="form-label small fw-semibold">Name</label><input type="text" name="name" value="{{ d.name }}" class="form-control" required></div>
+                            <div class="row g-2">
+                                <div class="col-6"><label class="form-label small fw-semibold">Code</label><input type="text" name="code" value="{{ d.code }}" class="form-control" required></div>
+                                <div class="col-6"><label class="form-label small fw-semibold">Est. Year</label><input type="number" name="established_year" value="{{ d.established_year }}" class="form-control"></div>
+                            </div>
+                            <div><label class="form-label small fw-semibold">HOD Name</label><input type="text" name="hod_name" value="{{ d.hod_name }}" class="form-control"></div>
+                            <div><label class="form-label small fw-semibold">Description</label><textarea name="description" rows="2" class="form-control">{{ d.description }}</textarea></div>
+                        </div>
+                        <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Save</button></div>
+                    </form></div></div>
+                </div>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No departments found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+
+<div class="modal fade" id="addDeptModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content"><form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="create">
+        <div class="modal-header"><h5 class="modal-title">Add Department</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body d-grid gap-2">
+            <div><label class="form-label small fw-semibold">Department Name</label><input type="text" name="name" class="form-control" required></div>
+            <div class="row g-2">
+                <div class="col-6"><label class="form-label small fw-semibold">Code</label><input type="text" name="code" class="form-control" required placeholder="CSE"></div>
+                <div class="col-6"><label class="form-label small fw-semibold">Established Year</label><input type="number" name="established_year" value="2015" class="form-control"></div>
+            </div>
+            <div><label class="form-label small fw-semibold">HOD Name</label><input type="text" name="hod_name" class="form-control"></div>
+            <div><label class="form-label small fw-semibold">Description</label><textarea name="description" rows="2" class="form-control"></textarea></div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Create Department</button></div>
+    </form></div></div>
+</div>
+{% endblock %}

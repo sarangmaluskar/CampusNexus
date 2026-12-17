@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Campus Gallery | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="cn-hero py-5">
+    <div class="container">
+        <h1 class="fw-bold mb-2">Campus Gallery</h1>
+        <p class="lead opacity-75 mb-0">Explore our smart classrooms, innovation labs, central library, and auditorium.</p>
+    </div>
+</section>
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            {% for item in gallery_items %}
+            <div class="col-md-6">
+                <div class="cn-card cn-card-hover overflow-hidden h-100">
+                    <img src="{{ item.image }}" alt="{{ item.title }}" class="w-100" style="height: 260px; object-fit: cover;">
+                    <div class="p-4">
+                        <span class="badge bg-purple-soft mb-2">{{ item.category }}</span>
+                        <h5 class="fw-bold">{{ item.title }}</h5>
+                        <p class="small text-muted mb-0">{{ item.caption }}</p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

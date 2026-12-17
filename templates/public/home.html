@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ site_name }} | Smart College Management System{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="cn-hero">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <span class="cn-hero-badge mb-3">
+                    <i class="fa-solid fa-sparkles text-warning"></i> Next-Gen Smart Campus &amp; Academic ERP
+                </span>
+                <h1 class="display-4 fw-bold text-white mb-3">
+                    Intelligent Education, <span style="color: #c4b5fd;">Unified on One Campus Platform.</span>
+                </h1>
+                <p class="lead text-light opacity-75 mb-4">
+                    Welcome to {{ college_name }}. Seamlessly manage admissions, academics, real-time attendance, examinations, digital IDs, fees, and library operations.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{% url 'admission_apply' %}" class="btn cn-btn-purple btn-lg px-4">
+                        <i class="fa-solid fa-paper-plane me-2"></i>Apply for Admission
+                    </a>
+                    <a href="{% url 'admission_track' %}" class="btn btn-outline-light btn-lg px-4">
+                        <i class="fa-solid fa-magnifying-glass me-2"></i>Track Application
+                    </a>
+                </div>
+                <div class="row g-3 mt-4 pt-3 border-top border-white border-opacity-10">
+                    <div class="col-3">
+                        <div class="h3 fw-bold mb-0 text-white">{{ stats.students }}+</div>
+                        <small class="text-light opacity-75">Students</small>
+                    </div>
+                    <div class="col-3">
+                        <div class="h3 fw-bold mb-0 text-white">{{ stats.faculty }}+</div>
+                        <small class="text-light opacity-75">Faculty</small>
+                    </div>
+                    <div class="col-3">
+                        <div class="h3 fw-bold mb-0 text-white">{{ stats.departments }}</div>
+                        <small class="text-light opacity-75">Departments</small>
+                    </div>
+                    <div class="col-3">
+                        <div class="h3 fw-bold mb-0 text-white">{{ stats.courses }}</div>
+                        <small class="text-light opacity-75">Programs</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <img src="{% static 'images/hero-campus.svg' %}" alt="CampusNexus ERP Illustration" class="img-fluid rounded-4 shadow-lg">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Portals Quick Launch -->
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="cn-card cn-card-hover p-4 h-100">
+                    <div class="cn-kpi-icon bg-purple-soft mb-3"><i class="fa-solid fa-user-graduate"></i></div>
+                    <h5 class="fw-bold">Student Portal</h5>
+                    <p class="text-muted small">Check live attendance, SGPA/CGPA results, digital ID card, assignments, study materials, and fee receipts.</p>
+                    <a href="{% url 'student_login' %}" class="btn btn-sm cn-btn-purple">Student Sign In <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="cn-card cn-card-hover p-4 h-100">
+                    <div class="cn-kpi-icon bg-navy-soft mb-3"><i class="fa-solid fa-chalkboard-user"></i></div>
+                    <h5 class="fw-bold">Faculty Portal</h5>
+                    <p class="text-muted small">Mark attendance, upload exam marks, grade assignments, publish materials, and inspect class analytics.</p>
+                    <a href="{% url 'faculty_login' %}" class="btn btn-sm cn-btn-navy">Faculty Sign In <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="cn-card cn-card-hover p-4 h-100">
+                    <div class="cn-kpi-icon bg-purple-soft mb-3"><i class="fa-solid fa-user-shield"></i></div>
+                    <h5 class="fw-bold">Admin ERP Portal</h5>
+                    <p class="text-muted small">Approve admissions, manage departments, fees, library inventory, timetables, and export PDF/CSV reports.</p>
+                    <a href="{% url 'admin_login' %}" class="btn btn-sm btn-outline-primary">Admin Sign In <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Academic Departments & Featured Courses -->
+<section class="py-5 border-top">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <span class="badge bg-purple-soft px-3 py-2 mb-2">Academic Excellence</span>
+                <h2 class="fw-bold mb-0">Featured Programs &amp; Courses</h2>
+            </div>
+            <a href="{% url 'public_courses' %}" class="btn btn-outline-primary btn-sm">View All Courses</a>
+        </div>
+        <div class="row g-4">
+            {% for c in courses %}
+            <div class="col-md-6 col-lg-4">
+                <div class="cn-card cn-card-hover p-4 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-primary-subtle text-primary">{{ c.code }}</span>
+                        <small class="text-muted">{{ c.duration_years }} Years &bull; {{ c.total_semesters }} Semesters</small>
+                    </div>
+                    <h5 class="fw-bold mb-1">{{ c.name }}</h5>
+                    <p class="small text-primary mb-2">{{ c.department_name }}</p>
+                    <p class="small text-muted flex-grow-1">{{ c.description|truncatechars:110 }}</p>
+                    <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold small">Tuition: ${{ c.tuition_fee|floatformat:0 }}/yr</span>
+                        <a href="{% url 'admission_apply' %}" class="small fw-semibold text-primary">Apply Now &rarr;</a>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12"><div class="alert alert-info">No courses published yet.</div></div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Events & Announcements -->
+<section class="py-5 border-top">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="fw-bold mb-0"><i class="fa-solid fa-calendar-star me-2 text-primary"></i>Upcoming Campus Events</h3>
+                    <a href="{% url 'public_events' %}" class="small fw-semibold">See all</a>
+                </div>
+                <div class="d-grid gap-3">
+                    {% for ev in events %}
+                    <div class="cn-card p-3 d-flex align-items-center gap-3">
+                        <div class="rounded-3 p-2 px-3 text-center text-white" style="background: var(--cn-navy-mid); min-width: 88px;">
+                            <div class="small fw-bold">{{ ev.event_date }}</div>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold mb-1">{{ ev.title }}</h6>
+                            <div class="small text-muted"><i class="fa-solid fa-location-dot me-1"></i>{{ ev.venue }} &bull; {{ ev.category }}</div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="cn-card p-4 text-muted small">No upcoming events scheduled.</div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="fw-bold mb-0"><i class="fa-solid fa-bullhorn me-2 text-primary"></i>Latest Announcements</h3>
+                    <a href="{% url 'public_events' %}" class="small fw-semibold">View notice board</a>
+                </div>
+                <div class="d-grid gap-3">
+                    {% for ann in announcements %}
+                    <div class="cn-card p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <h6 class="fw-bold mb-0">{{ ann.title }}</h6>
+                            <span class="badge bg-{% if ann.priority == 'urgent' %}danger{% elif ann.priority == 'important' %}warning text-dark{% else %}secondary{% endif %}">{{ ann.priority|title }}</span>
+                        </div>
+                        <p class="small text-muted mb-1">{{ ann.content|truncatechars:130 }}</p>
+                        <small class="text-muted">Posted by {{ ann.author_name }}</small>
+                    </div>
+                    {% empty %}
+                    <div class="cn-card p-4 text-muted small">No public announcements right now.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

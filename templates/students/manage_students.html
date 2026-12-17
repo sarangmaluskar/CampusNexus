@@ -1,0 +1,109 @@
+{% extends "portal_base.html" %}
+{% block title %}Manage Students | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Student Directory Management</h3>
+        <p class="text-muted small mb-0">Add, edit, search, and manage student accounts with auto-generated Student IDs.</p>
+    </div>
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#addStudentModal"><i class="fa-solid fa-user-plus me-2"></i>Add Student</button>
+</div>
+
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="row g-2">
+        <div class="col-md-4"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search name, ID, email..."></div>
+        <div class="col-md-4">
+            <select name="course_id" class="form-select">
+                <option value="">All Courses</option>
+                {% for c in courses %}<option value="{{ c.id }}" {% if course_filter == c.id %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2"><input type="number" name="semester" value="{{ sem_filter }}" class="form-control" placeholder="Sem" min="1" max="12"></div>
+        <div class="col-md-2 d-grid"><button class="btn cn-btn-navy" type="submit">Filter</button></div>
+    </div>
+</form>
+
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0" id="studentsTable">
+            <thead><tr><th>Student ID</th><th>Name &amp; Email</th><th>Course</th><th>Sem</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for s in pagination.items %}
+                <tr>
+                    <td><code>{{ s.student_id }}</code></td>
+                    <td><div class="fw-semibold">{{ s.full_name }}</div><small class="text-muted">{{ s.email }}</small></td>
+                    <td>{{ s.course_code }} &bull; <small class="text-muted">{{ s.department_name }}</small></td>
+                    <td>Sem {{ s.semester }}</td>
+                    <td><span class="badge bg-{% if s.enrollment_status == 'active' %}success{% else %}secondary{% endif %}">{{ s.enrollment_status|title }}</span></td>
+                    <td class="text-end">
+                        <a href="{% url 'student_report_card_pdf' s.id %}" class="btn btn-sm btn-outline-primary" title="Report Card PDF"><i class="fa-solid fa-file-pdf"></i></a>
+                        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editStudent{{ s.id }}"><i class="fa-solid fa-pen"></i></button>
+                        <form method="post" class="d-inline" data-confirm="Delete student and login?">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="student_id" value="{{ s.id }}">
+                            <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+
+                <div class="modal fade" id="editStudent{{ s.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="update">
+                                <input type="hidden" name="record_id" value="{{ s.id }}">
+                                <div class="modal-header"><h5 class="modal-title">Edit {{ s.student_id }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                <div class="modal-body d-grid gap-2">
+                                    <div><label class="form-label small fw-semibold">Full Name</label><input type="text" name="full_name" value="{{ s.full_name }}" class="form-control" required></div>
+                                    <div><label class="form-label small fw-semibold">Email</label><input type="email" name="email" value="{{ s.email }}" class="form-control" required></div>
+                                    <div><label class="form-label small fw-semibold">Phone</label><input type="text" name="phone" value="{{ s.phone }}" class="form-control" required></div>
+                                    <div><label class="form-label small fw-semibold">Course</label><select name="course_id" class="form-select">{% for c in courses %}<option value="{{ c.id }}" {% if c.id == s.course_id %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+                                    <div class="row g-2">
+                                        <div class="col-4"><label class="form-label small fw-semibold">Semester</label><input type="number" name="semester" value="{{ s.semester }}" class="form-control" min="1" max="12"></div>
+                                        <div class="col-4"><label class="form-label small fw-semibold">Batch</label><input type="number" name="batch_year" value="{{ s.batch_year }}" class="form-control"></div>
+                                        <div class="col-4"><label class="form-label small fw-semibold">Status</label><select name="enrollment_status" class="form-select"><option value="active" {% if s.enrollment_status == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if s.enrollment_status == 'inactive' %}selected{% endif %}>Inactive</option><option value="graduated" {% if s.enrollment_status == 'graduated' %}selected{% endif %}>Graduated</option></select></div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Save Changes</button></div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No students found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal fade" id="addStudentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create">
+                <div class="modal-header"><h5 class="modal-title">Enroll New Student</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body d-grid gap-2">
+                    <div><label class="form-label small fw-semibold">Full Name</label><input type="text" name="full_name" class="form-control" required></div>
+                    <div><label class="form-label small fw-semibold">Email</label><input type="email" name="email" class="form-control" required></div>
+                    <div><label class="form-label small fw-semibold">Phone</label><input type="text" name="phone" class="form-control" required value="+1 555 010 1234"></div>
+                    <div><label class="form-label small fw-semibold">Course</label><select name="course_id" class="form-select" required>{% for c in courses %}<option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+                    <div class="row g-2">
+                        <div class="col-4"><label class="form-label small fw-semibold">Semester</label><input type="number" name="semester" value="1" class="form-control" min="1" max="12"></div>
+                        <div class="col-4"><label class="form-label small fw-semibold">Batch Year</label><input type="number" name="batch_year" value="2026" class="form-control"></div>
+                        <div class="col-4"><label class="form-label small fw-semibold">DOB</label><input type="date" name="dob" value="2005-05-15" class="form-control"></div>
+                    </div>
+                    <div><label class="form-label small fw-semibold">Initial Password</label><input type="text" name="password" value="Student@123" class="form-control" required></div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Create Student</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

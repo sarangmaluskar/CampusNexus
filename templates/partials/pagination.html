@@ -1,0 +1,19 @@
+{% if pagination.total_pages > 1 %}
+<nav aria-label="Pagination" class="mt-3">
+    <ul class="pagination pagination-sm justify-content-end mb-0">
+        {% if pagination.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ pagination.prev_page }}{% if q %}&q={{ q|urlencode }}{% endif %}">Previous</a>
+        </li>
+        {% endif %}
+        <li class="page-item disabled">
+            <span class="page-link">Page {{ pagination.page }} of {{ pagination.total_pages }} ({{ pagination.total }} total)</span>
+        </li>
+        {% if pagination.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ pagination.next_page }}{% if q %}&q={{ q|urlencode }}{% endif %}">Next</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}

@@ -1,0 +1,67 @@
+{% extends "portal_base.html" %}
+{% block title %}My Library Records | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Library Records &amp; Catalog</h3>
+    <p class="text-muted small mb-0">Track your borrowed books, due dates, and browse available campus titles.</p>
+</div>
+
+{% if overdue_count > 0 %}
+<div class="alert alert-danger mb-4">
+    <i class="fa-solid fa-triangle-exclamation me-2"></i><strong>Overdue Alert:</strong> You have {{ overdue_count }} overdue book(s). Please return them to the central library promptly.
+</div>
+{% endif %}
+
+<div class="cn-card p-3 mb-4">
+    <h6 class="fw-bold mb-3">My Borrowed Books</h6>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Book Title</th><th>ISBN</th><th>Issued</th><th>Due Date</th><th>Returned</th><th>Status</th><th>Fine</th></tr></thead>
+            <tbody>
+                {% for t in transactions %}
+                <tr class="{% if t.is_overdue %}table-danger{% endif %}">
+                    <td class="fw-semibold">{{ t.book_title }}</td>
+                    <td><code>{{ t.isbn }}</code></td>
+                    <td>{{ t.issue_date }}</td>
+                    <td>{{ t.due_date }} {% if t.is_overdue %}<span class="badge bg-danger">Overdue</span>{% endif %}</td>
+                    <td>{{ t.return_date|default:"-" }}</td>
+                    <td><span class="badge bg-{% if t.status == 'returned' %}success{% else %}warning text-dark{% endif %}">{{ t.status|title }}</span></td>
+                    <td>${{ t.fine_amount|default:0 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-3">You have no library transactions.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="cn-card p-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h6 class="fw-bold mb-0">Search Library Catalog</h6>
+        <form method="get" class="d-flex gap-2">
+            <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search title, author, ISBN...">
+            <button class="btn btn-sm cn-btn-purple">Search</button>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Shelf</th><th>Availability</th></tr></thead>
+            <tbody>
+                {% for b in catalog.items %}
+                <tr>
+                    <td class="fw-semibold">{{ b.title }}</td>
+                    <td>{{ b.author }}</td>
+                    <td><span class="badge bg-purple-soft">{{ b.category }}</span></td>
+                    <td>{{ b.shelf_location }}</td>
+                    <td><span class="badge bg-{% if b.available_copies > 0 %}success{% else %}secondary{% endif %}">{{ b.available_copies }} / {{ b.total_copies }} Available</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-3">No matching books.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

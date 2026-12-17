@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Apply for Admission | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="cn-hero py-4">
+    <div class="container">
+        <h1 class="fw-bold mb-1">Online Admission Application</h1>
+        <p class="opacity-75 mb-0">Fill out the application below. Submissions are stored directly in MongoDB.</p>
+    </div>
+</section>
+<section class="py-5">
+    <div class="container">
+        {% if submitted_app %}
+        <div class="cn-card p-4 mb-4 border-success">
+            <div class="d-flex align-items-center gap-3">
+                <div class="cn-kpi-icon bg-success text-white"><i class="fa-solid fa-check"></i></div>
+                <div>
+                    <h4 class="fw-bold text-success mb-1">Application Submitted!</h4>
+                    <p class="mb-1">Your Application Tracking Number is: <strong class="fs-5 text-primary">{{ submitted_app.application_number }}</strong></p>
+                    <p class="small text-muted mb-2">Save this number and your email (<strong>{{ submitted_app.email }}</strong>) to check your admission status anytime.</p>
+                    <a href="{% url 'admission_track' %}?application_number={{ submitted_app.application_number }}&email={{ submitted_app.email|urlencode }}" class="btn btn-sm cn-btn-purple">Track Application Now</a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="cn-card p-4 p-md-5">
+            <form method="post" data-loading>
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Full Name *</label>
+                        <input type="text" name="full_name" class="form-control" required placeholder="e.g. Jordan Rivera">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Email Address *</label>
+                        <input type="email" name="email" class="form-control" required placeholder="jordan@example.com">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Phone Number *</label>
+                        <input type="text" name="phone" class="form-control" required placeholder="+1 555 019 2834">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Date of Birth *</label>
+                        <input type="date" name="dob" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Gender</label>
+                        <select name="gender" class="form-select">
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                            <option value="Non-binary">Non-binary</option>
+                            <option value="Prefer not to say">Prefer not to say</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Preferred Degree Program *</label>
+                        <select name="course_id" class="form-select" required>
+                            <option value="">-- Select Course --</option>
+                            {% for c in courses %}
+                            <option value="{{ c.id }}">{{ c.code }} - {{ c.name }} ({{ c.department_name }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Previous School / College</label>
+                        <input type="text" name="previous_school" class="form-control" placeholder="Springfield High School">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Previous Score (%)</label>
+                        <input type="number" step="0.1" min="0" max="100" name="previous_percentage" class="form-control" value="85.0">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Guardian Name</label>
+                        <input type="text" name="guardian_name" class="form-control" placeholder="Parent or Guardian Name">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Guardian Phone</label>
+                        <input type="text" name="guardian_phone" class="form-control" placeholder="+1 555 010 9988">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Residential Address</label>
+                        <input type="text" name="address" class="form-control" placeholder="Street, City, State, Postal Code">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Statement of Purpose</label>
+                        <textarea name="statement" rows="3" class="form-control" placeholder="Tell us about your academic goals and interests..."></textarea>
+                    </div>
+                    <div class="col-12 pt-2">
+                        <button type="submit" class="btn cn-btn-purple btn-lg px-5">
+                            <i class="fa-solid fa-paper-plane me-2"></i>Submit Application
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

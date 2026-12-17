@@ -1,0 +1,29 @@
+{% extends "portal_base.html" %}
+{% block title %}Global Search | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-2">Global Campus Search</h3>
+    <form method="get" class="cn-card p-3">
+        <div class="input-group">
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search courses, books, announcements, events, students...">
+            <button class="btn cn-btn-purple" type="submit"><i class="fa-solid fa-magnifying-glass me-1"></i>Search</button>
+        </div>
+    </form>
+</div>
+
+{% if q %}
+<div class="row g-4">
+    {% if results.students %}
+    <div class="col-md-6"><div class="cn-card p-3"><h6 class="fw-bold">Students ({{ results.students|length }})</h6>{% for s in results.students %}<div class="border-bottom py-2 small"><strong>{{ s.student_id }}</strong> - {{ s.full_name }} ({{ s.email }})</div>{% endfor %}</div></div>
+    {% endif %}
+    {% if results.faculty %}
+    <div class="col-md-6"><div class="cn-card p-3"><h6 class="fw-bold">Faculty ({{ results.faculty|length }})</h6>{% for f in results.faculty %}<div class="border-bottom py-2 small"><strong>{{ f.employee_id }}</strong> - {{ f.full_name }} ({{ f.designation }})</div>{% endfor %}</div></div>
+    {% endif %}
+    <div class="col-md-6"><div class="cn-card p-3"><h6 class="fw-bold">Courses ({{ results.courses|length }})</h6>{% for c in results.courses %}<div class="border-bottom py-2 small"><strong>{{ c.code }}</strong> - {{ c.name }}</div>{% empty %}<div class="small text-muted">No matching courses.</div>{% endfor %}</div></div>
+    <div class="col-md-6"><div class="cn-card p-3"><h6 class="fw-bold">Library Books ({{ results.books|length }})</h6>{% for b in results.books %}<div class="border-bottom py-2 small"><strong>{{ b.title }}</strong> by {{ b.author }} ({{ b.available_copies }} avail)</div>{% empty %}<div class="small text-muted">No matching books.</div>{% endfor %}</div></div>
+    <div class="col-md-6"><div class="cn-card p-3"><h6 class="fw-bold">Announcements ({{ results.announcements|length }})</h6>{% for a in results.announcements %}<div class="border-bottom py-2 small"><strong>{{ a.title }}</strong><div class="text-muted">{{ a.content|truncatechars:80 }}</div></div>{% empty %}<div class="small text-muted">No matching announcements.</div>{% endfor %}</div></div>
+    <div class="col-md-6"><div class="cn-card p-3"><h6 class="fw-bold">Events ({{ results.events|length }})</h6>{% for e in results.events %}<div class="border-bottom py-2 small"><strong>{{ e.title }}</strong> ({{ e.event_date }} @ {{ e.venue }})</div>{% empty %}<div class="small text-muted">No matching events.</div>{% endfor %}</div></div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,337 @@
+"""Authentication, user profile, notifications, and admin user management views."""
+
+from datetime import datetime, timezone
+from django.contrib import messages
+from django.http import JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
+
+from accounts.auth import (
+    authenticate_user,
+    clear_failed_logins,
+    get_client_ip,
+    hash_password,
+    is_login_rate_limited,
+    login_user,
+    logout_user,
+    record_failed_login,
+    role_dashboard_url,
+    verify_password,
+)
+from accounts.decorators import login_required_role
+from database.mongo import get_collection, serialize_list, to_object_id
+from database.pagination import paginate_collection
+from database.validators import (
+    safe_regex_query,
+    sanitize_text,
+    save_uploaded_file,
+    validate_email,
+    validate_int,
+    validate_password_strength,
+)
+
+
+def _handle_login(request, portal_role: str | None = None):
+    user = getattr(request, "mongo_user", None)
+    if user and user.is_authenticated:
+        return redirect(role_dashboard_url(user.role))
+
+    active_tab = portal_role or sanitize_text(request.GET.get("role", "student"), 20) or "student"
+    if active_tab not in ("student", "faculty", "admin"):
+        active_tab = "student"
+
+    next_url = sanitize_text(request.GET.get("next") or request.POST.get("next", ""), 200)
+    if next_url and not next_url.startswith("/"):
+        next_url = ""
+
+    error_msg = ""
+    if request.method == "POST":
+        identifier = sanitize_text(request.POST.get("identifier", ""), 120)
+        password = request.POST.get("password", "")
+        selected_role = portal_role or sanitize_text(request.POST.get("role", ""), 20) or None
+        if selected_role not in ("student", "faculty", "admin", None):
+            selected_role = None
+
+        ip = get_client_ip(request)
+        limited, retry_secs = is_login_rate_limited(ip, identifier)
+        if limited:
+            error_msg = (
+                f"Too many failed login attempts. Please wait {retry_secs} seconds before trying again."
+            )
+            return render(
+                request,
+                "accounts/login.html",
+                {
+                    "portal_role": portal_role,
+                    "active_tab": selected_role or active_tab,
+                    "error_msg": error_msg,
+                    "identifier": identifier,
+                    "next_url": next_url,
+                },
+                status=429,
+            )
+
+        user_doc, err = authenticate_user(identifier, password, expected_role=selected_role)
+        if user_doc:
+            clear_failed_logins(ip, identifier)
+            login_user(request, user_doc)
+            messages.success(request, f"Welcome back, {user_doc.get('full_name', user_doc['username'])}!")
+            return redirect(next_url or role_dashboard_url(user_doc["role"]))
+        else:
+            record_failed_login(ip, identifier)
+            error_msg = err
+            if selected_role:
+                active_tab = selected_role
+
+    return render(
+        request,
+        "accounts/login.html",
+        {
+            "portal_role": portal_role,
+            "active_tab": active_tab,
+            "error_msg": error_msg,
+            "next_url": next_url,
+        },
+    )
+
+
+def login_view(request):
+    return _handle_login(request, portal_role=None)
+
+
+def student_login_view(request):
+    return _handle_login(request, portal_role="student")
+
+
+def faculty_login_view(request):
+    return _handle_login(request, portal_role="faculty")
+
+
+def admin_login_view(request):
+    return _handle_login(request, portal_role="admin")
+
+
+def logout_view(request):
+    logout_user(request)
+    messages.info(request, "You have been signed out securely.")
+    return redirect("home")
+
+
+@login_required_role("admin", "faculty", "student")
+def change_password_view(request):
+    if request.method == "POST":
+        current_pw = request.POST.get("current_password", "")
+        new_pw = request.POST.get("new_password", "")
+        confirm_pw = request.POST.get("confirm_password", "")
+
+        users = get_collection("users")
+        user_doc = users.find_one({"_id": request.mongo_user.object_id})
+        if not user_doc or not verify_password(current_pw, user_doc.get("password_hash", "")):
+            messages.error(request, "Current password is incorrect.")
+        elif new_pw != confirm_pw:
+            messages.error(request, "New password and confirmation do not match.")
+        else:
+            ok, msg = validate_password_strength(new_pw)
+            if not ok:
+                messages.error(request, msg)
+            else:
+                users.update_one(
+                    {"_id": user_doc["_id"]},
+                    {
+                        "$set": {
+                            "password_hash": hash_password(new_pw),
+                            "updated_at": datetime.now(timezone.utc),
+                        }
+                    },
+                )
+                messages.success(request, "Your password has been updated successfully.")
+                return redirect(role_dashboard_url(request.mongo_user.role))
+
+    return render(request, "accounts/change_password.html")
+
+
+@login_required_role("admin", "faculty", "student")
+@require_POST
+def upload_avatar_view(request):
+    file_obj = request.FILES.get("avatar")
+    ok, result = save_uploaded_file(file_obj, "profiles", image_only=True)
+    if not ok:
+        messages.error(request, result)
+        return redirect(request.META.get("HTTP_REFERER", role_dashboard_url(request.mongo_user.role)))
+
+    avatar_url = f"/media/{result}"
+    uid = request.mongo_user.object_id
+    get_collection("users").update_one(
+        {"_id": uid},
+        {"$set": {"avatar_url": avatar_url, "updated_at": datetime.now(timezone.utc)}},
+    )
+    if request.mongo_user.role == "student":
+        get_collection("students").update_one({"user_id": uid}, {"$set": {"avatar_url": avatar_url}})
+    elif request.mongo_user.role == "faculty":
+        get_collection("faculty").update_one({"user_id": uid}, {"$set": {"avatar_url": avatar_url}})
+
+    messages.success(request, "Profile picture updated successfully.")
+    return redirect(request.META.get("HTTP_REFERER", role_dashboard_url(request.mongo_user.role)))
+
+
+@login_required_role("admin", "faculty", "student")
+def notifications_view(request):
+    page = validate_int(request.GET.get("page", 1), 1, 1)
+    notif_col = get_collection("notifications")
+    data = paginate_collection(
+        notif_col,
+        {"user_id": request.mongo_user.object_id},
+        sort=[("created_at", -1)],
+        page=page,
+        per_page=15,
+    )
+    return render(request, "accounts/notifications.html", {"pagination": data})
+
+
+@login_required_role("admin", "faculty", "student")
+@require_POST
+def mark_notification_read_view(request, notif_id):
+    oid = to_object_id(notif_id)
+    if oid:
+        get_collection("notifications").update_one(
+            {"_id": oid, "user_id": request.mongo_user.object_id},
+            {"$set": {"is_read": True}},
+        )
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return JsonResponse({"success": True})
+    return redirect("notifications")
+
+
+@login_required_role("admin", "faculty", "student")
+@require_POST
+def mark_all_notifications_read_view(request):
+    get_collection("notifications").update_many(
+        {"user_id": request.mongo_user.object_id, "is_read": False},
+        {"$set": {"is_read": True}},
+    )
+    messages.success(request, "All notifications marked as read.")
+    return redirect("notifications")
+
+
+@login_required_role("admin")
+def manage_users_view(request):
+    """Admin user account and permission management."""
+    users_col = get_collection("users")
+
+    if request.method == "POST":
+        action = sanitize_text(request.POST.get("action", ""), 30)
+        if action == "toggle_active":
+            uid = to_object_id(request.POST.get("user_id"))
+            if uid:
+                if uid == request.mongo_user.object_id:
+                    messages.error(request, "You cannot deactivate your own active admin account.")
+                else:
+                    target = users_col.find_one({"_id": uid})
+                    if target:
+                        new_state = not target.get("is_active", True)
+                        users_col.update_one(
+                            {"_id": uid},
+                            {"$set": {"is_active": new_state, "updated_at": datetime.now(timezone.utc)}},
+                        )
+                        messages.success(
+                            request,
+                            f"User {target.get('username')} {'activated' if new_state else 'deactivated'}.",
+                        )
+        elif action == "update_permissions":
+            uid = to_object_id(request.POST.get("user_id"))
+            perms = request.POST.getlist("permissions")
+            allowed_perms = {
+                "export_reports",
+                "manage_admissions",
+                "manage_fees",
+                "manage_library",
+                "publish_announcements",
+                "manage_exams",
+            }
+            clean_perms = [p for p in perms if p in allowed_perms]
+            if uid:
+                users_col.update_one(
+                    {"_id": uid},
+                    {"$set": {"permissions": clean_perms, "updated_at": datetime.now(timezone.utc)}},
+                )
+                messages.success(request, "User permissions updated.")
+        elif action == "reset_password":
+            uid = to_object_id(request.POST.get("user_id"))
+            new_pw = request.POST.get("new_password", "")
+            ok, msg = validate_password_strength(new_pw)
+            if not ok:
+                messages.error(request, msg)
+            elif uid:
+                users_col.update_one(
+                    {"_id": uid},
+                    {"$set": {"password_hash": hash_password(new_pw), "updated_at": datetime.now(timezone.utc)}},
+                )
+                messages.success(request, "User password reset successfully.")
+        elif action == "create_admin":
+            full_name = sanitize_text(request.POST.get("full_name"), 100)
+            username = sanitize_text(request.POST.get("username"), 50).lower()
+            ok_email, email = validate_email(request.POST.get("email", ""))
+            password = request.POST.get("password", "")
+            ok_pw, pw_msg = validate_password_strength(password)
+            if not full_name or not username:
+                messages.error(request, "Full name and username are required.")
+            elif not ok_email:
+                messages.error(request, email)
+            elif not ok_pw:
+                messages.error(request, pw_msg)
+            elif users_col.find_one({"$or": [{"email": email}, {"username": username}]}):
+                messages.error(request, "A user with this email or username already exists.")
+            else:
+                users_col.insert_one(
+                    {
+                        "username": username,
+                        "email": email,
+                        "full_name": full_name,
+                        "role": "admin",
+                        "password_hash": hash_password(password),
+                        "permissions": [
+                            "export_reports",
+                            "manage_admissions",
+                            "manage_fees",
+                            "manage_library",
+                            "publish_announcements",
+                            "manage_exams",
+                        ],
+                        "is_active": True,
+                        "avatar_url": "",
+                        "created_at": datetime.now(timezone.utc),
+                        "updated_at": datetime.now(timezone.utc),
+                    }
+                )
+                messages.success(request, f"Admin account '{username}' created.")
+        return redirect("manage_users")
+
+    q = sanitize_text(request.GET.get("q", ""), 100)
+    role_filter = sanitize_text(request.GET.get("role", ""), 20)
+    page = validate_int(request.GET.get("page", 1), 1, 1)
+
+    query = {}
+    if role_filter in ("admin", "faculty", "student"):
+        query["role"] = role_filter
+    if q:
+        rx = safe_regex_query(q)
+        query["$or"] = [{"full_name": rx}, {"email": rx}, {"username": rx}]
+
+    pagination = paginate_collection(users_col, query, sort=[("created_at", -1)], page=page, per_page=15)
+    return render(
+        request,
+        "accounts/manage_users.html",
+        {
+            "pagination": pagination,
+            "q": q,
+            "role_filter": role_filter,
+            "available_permissions": [
+                ("export_reports", "Export PDF/CSV Reports"),
+                ("manage_admissions", "Manage Admissions"),
+                ("manage_fees", "Manage Fees & Payments"),
+                ("manage_library", "Manage Library"),
+                ("publish_announcements", "Publish Announcements"),
+                ("manage_exams", "Manage Exams & Results"),
+            ],
+        },
+    )

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Admissions Information | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="cn-hero py-5">
+    <div class="container">
+        <h1 class="fw-bold mb-2">Admissions 2026–2027</h1>
+        <p class="lead opacity-75 mb-4">Transparent merit-based admissions with instant online tracking.</p>
+        <div class="d-flex flex-wrap gap-3">
+            <a href="{% url 'admission_apply' %}" class="btn cn-btn-purple btn-lg"><i class="fa-solid fa-file-pen me-2"></i>Start Online Application</a>
+            <a href="{% url 'admission_track' %}" class="btn btn-outline-light btn-lg"><i class="fa-solid fa-magnifying-glass me-2"></i>Track Existing Application</a>
+        </div>
+    </div>
+</section>
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4 mb-5">
+            <div class="col-md-4"><div class="cn-card p-4 h-100"><h5 class="fw-bold">1. Submit Online Form</h5><p class="small text-muted mb-0">Complete the online admission form with your academic scores and preferred degree program.</p></div></div>
+            <div class="col-md-4"><div class="cn-card p-4 h-100"><h5 class="fw-bold">2. Track Application ID</h5><p class="small text-muted mb-0">Receive an instant tracking number (ADM-YYYY-XXXXX) to monitor review status in real time.</p></div></div>
+            <div class="col-md-4"><div class="cn-card p-4 h-100"><h5 class="fw-bold">3. Automated Enrollment</h5><p class="small text-muted mb-0">Upon approval, your unique Student ID, portal login, and Semester 1 invoice are generated automatically.</p></div></div>
+        </div>
+        <h3 class="fw-bold mb-3">Programs Open for Admission</h3>
+        <div class="table-responsive cn-card p-3">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Code</th><th>Program Name</th><th>Department</th><th>Duration</th><th>Annual Tuition</th><th></th></tr></thead>
+                <tbody>
+                    {% for c in courses %}
+                    <tr>
+                        <td><span class="badge bg-primary">{{ c.code }}</span></td>
+                        <td class="fw-semibold">{{ c.name }}</td>
+                        <td>{{ c.department_name }}</td>
+                        <td>{{ c.duration_years }} Years</td>
+                        <td>${{ c.tuition_fee|floatformat:0 }}</td>
+                        <td class="text-end"><a href="{% url 'admission_apply' %}" class="btn btn-sm cn-btn-purple">Apply</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "portal_base.html" %}
+{% block title %}My Profile | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="cn-card p-4 text-center">
+            {% if current_user.avatar_url %}
+                <img src="{{ current_user.avatar_url }}" alt="Profile Picture" class="rounded-circle mb-3 shadow" width="110" height="110" style="object-fit: cover;">
+            {% else %}
+                <div class="cn-kpi-icon bg-purple-soft rounded-circle mx-auto mb-3" style="width: 96px; height: 96px; font-size: 2.5rem;"><i class="fa-solid fa-user-graduate"></i></div>
+            {% endif %}
+            <h5 class="fw-bold mb-0">{{ student.full_name }}</h5>
+            <div class="text-primary small fw-semibold mb-2">{{ student.student_id }}</div>
+            <p class="small text-muted mb-3">{{ course.name }} &bull; Semester {{ student.semester }}</p>
+
+            <form method="post" action="{% url 'upload_avatar' %}" enctype="multipart/form-data" class="border-top pt-3">
+                {% csrf_token %}
+                <label class="form-label small fw-semibold">Update Profile Picture</label>
+                <div class="input-group input-group-sm">
+                    <input type="file" name="avatar" accept="image/*" class="form-control" required>
+                    <button class="btn cn-btn-purple" type="submit">Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="cn-card p-4">
+            <h5 class="fw-bold mb-3">Personal &amp; Guardian Information</h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Email (Read-Only)</label><input type="text" class="form-control" value="{{ student.email }}" disabled></div>
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Department</label><input type="text" class="form-control" value="{{ department.name }}" disabled></div>
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Phone Number</label><input type="text" name="phone" class="form-control" value="{{ student.phone }}" required></div>
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Date of Birth</label><input type="text" class="form-control" value="{{ student.dob }}" disabled></div>
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Guardian Name</label><input type="text" name="guardian_name" class="form-control" value="{{ student.guardian_name }}"></div>
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Guardian Phone</label><input type="text" name="guardian_phone" class="form-control" value="{{ student.guardian_phone }}"></div>
+                    <div class="col-12"><label class="form-label small fw-semibold">Residential Address</label><input type="text" name="address" class="form-control" value="{{ student.address }}"></div>
+                    <div class="col-12"><button type="submit" class="btn cn-btn-purple">Save Profile Changes</button></div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

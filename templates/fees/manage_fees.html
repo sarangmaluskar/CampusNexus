@@ -1,0 +1,126 @@
+{% extends "portal_base.html" %}
+{% block title %}Manage Fees &amp; Payments | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Student Fees &amp; Payments</h3>
+        <p class="text-muted small mb-0">Create fee invoices, record payments, and issue PDF receipts.</p>
+    </div>
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#createInvoiceModal"><i class="fa-solid fa-plus me-2"></i>Create Fee Invoice</button>
+</div>
+
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="row g-2">
+        <div class="col-md-5"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search invoice #, student ID, title..."></div>
+        <div class="col-md-4">
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="partial" {% if status_filter == 'partial' %}selected{% endif %}>Partial</option>
+                <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>Paid</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-grid"><button class="btn cn-btn-navy" type="submit">Filter</button></div>
+    </div>
+</form>
+
+<div class="cn-card p-3 mb-4">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead><tr><th>Invoice #</th><th>Student</th><th>Description</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                {% for f in pagination.items %}
+                <tr>
+                    <td><code>{{ f.invoice_number }}</code></td>
+                    <td><div class="fw-semibold">{{ f.student_name }}</div><small class="text-muted">{{ f.student_code }}</small></td>
+                    <td>{{ f.title }}</td>
+                    <td>${{ f.amount|floatformat:2 }}</td>
+                    <td class="text-success">${{ f.paid_amount|floatformat:2 }}</td>
+                    <td class="fw-bold">${{ f.balance|floatformat:2 }}</td>
+                    <td><span class="badge bg-{% if f.status == 'paid' %}success{% elif f.status == 'partial' %}warning text-dark{% else %}danger{% endif %}">{{ f.status|title }}</span></td>
+                    <td class="text-end">
+                        {% if f.status != 'paid' %}
+                        <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#payModal{{ f.id }}">Record Payment</button>
+                        {% endif %}
+                        <form method="post" class="d-inline" data-confirm="Delete invoice?">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_invoice">
+                            <input type="hidden" name="fee_id" value="{{ f.id }}">
+                            <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+
+                <div class="modal fade" id="payModal{{ f.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="record_payment">
+                                <input type="hidden" name="fee_id" value="{{ f.id }}">
+                                <div class="modal-header"><h5 class="modal-title">Record Payment: {{ f.invoice_number }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                <div class="modal-body d-grid gap-3">
+                                    <div><label class="form-label small fw-semibold">Amount ($)</label><input type="number" step="0.01" name="amount" value="{{ f.balance }}" max="{{ f.balance }}" min="1" class="form-control" required></div>
+                                    <div><label class="form-label small fw-semibold">Payment Method</label><select name="payment_method" class="form-select"><option>Bank Transfer</option><option>UPI / Card</option><option>Campus Cash Desk</option><option>Scholarship Adjustment</option></select></div>
+                                    <div><label class="form-label small fw-semibold">Reference / Note</label><input type="text" name="reference_no" class="form-control" placeholder="Optional transaction ref"></div>
+                                </div>
+                                <div class="modal-footer"><button type="submit" class="btn btn-success">Confirm Payment &amp; Issue Receipt</button></div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No fee invoices found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+
+<div class="cn-card p-3">
+    <h6 class="fw-bold mb-3">Recent Payment Receipts</h6>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Receipt #</th><th>Student</th><th>Invoice #</th><th>Amount</th><th>Method</th><th class="text-end">PDF</th></tr></thead>
+            <tbody>
+                {% for p in recent_payments %}
+                <tr>
+                    <td><code>{{ p.receipt_number }}</code></td>
+                    <td>{{ p.student_name }}</td>
+                    <td>{{ p.invoice_number }}</td>
+                    <td class="fw-bold text-success">${{ p.amount|floatformat:2 }}</td>
+                    <td>{{ p.payment_method }}</td>
+                    <td class="text-end"><a href="{% url 'fee_receipt_pdf' p.id %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-pdf"></i> Receipt</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted text-center py-3">No payments recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create Invoice Modal -->
+<div class="modal fade" id="createInvoiceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_invoice">
+                <div class="modal-header"><h5 class="modal-title">Create Fee Invoice</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body d-grid gap-3">
+                    <div><label class="form-label small fw-semibold">Student</label><select name="student_id" class="form-select" required>{% for s in students %}<option value="{{ s.id }}">{{ s.student_id }} - {{ s.full_name }}</option>{% endfor %}</select></div>
+                    <div><label class="form-label small fw-semibold">Fee Title</label><input type="text" name="title" class="form-control" required placeholder="Semester Tuition Fee"></div>
+                    <div class="row g-2">
+                        <div class="col-6"><label class="form-label small fw-semibold">Amount ($)</label><input type="number" step="0.01" name="amount" class="form-control" required min="1"></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Due Date</label><input type="date" name="due_date" class="form-control" required></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Issue Invoice</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "portal_base.html" %}
+{% block title %}Assignments | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Course Assignments &amp; Submissions</h3>
+    <p class="text-muted small mb-0">Upload your solutions before deadlines and review faculty feedback.</p>
+</div>
+
+<div class="d-grid gap-3">
+    {% for a in assignments %}
+    <div class="cn-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <div>
+                <span class="badge bg-purple-soft mb-1">{{ a.subject_name }}</span>
+                <h5 class="fw-bold mb-1">{{ a.title }}</h5>
+                <p class="small text-muted mb-0">{{ a.description }}</p>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-{% if a.submission %}success{% elif a.is_overdue %}danger{% else %}warning text-dark{% endif %} mb-1">
+                    {% if a.submission %}{{ a.submission.status|title }}{% elif a.is_overdue %}Overdue{% else %}Pending{% endif %}
+                </span>
+                <div class="small text-muted">Due: <strong>{{ a.due_date }}</strong> &bull; Max: {{ a.max_marks }}</div>
+            </div>
+        </div>
+
+        {% if a.submission %}
+        <div class="p-3 rounded-3 border mt-3 mb-2" style="background: var(--cn-surface-alt);">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+                <div>
+                    <strong>Submitted:</strong> {{ a.submission.original_filename|default:"Text notes" }}
+                    {% if a.submission.marks_awarded != None %}
+                    <span class="badge bg-success ms-2">Grade: {{ a.submission.marks_awarded }} / {{ a.max_marks }}</span>
+                    {% endif %}
+                </div>
+                {% if a.submission.file_path %}
+                <a href="{% url 'download_submission' a.submission.id %}" class="btn btn-sm btn-outline-primary">Download My File</a>
+                {% endif %}
+            </div>
+            {% if a.submission.feedback %}<div class="small text-muted mt-1"><strong>Faculty Feedback:</strong> {{ a.submission.feedback }}</div>{% endif %}
+        </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" class="row g-2 align-items-center mt-2 pt-2 border-top" data-loading>
+            {% csrf_token %}
+            <input type="hidden" name="assignment_id" value="{{ a.id }}">
+            <div class="col-md-5"><input type="text" name="notes" class="form-control form-control-sm" placeholder="Submission notes or repository link..."></div>
+            <div class="col-md-4"><input type="file" name="file" class="form-control form-control-sm"></div>
+            <div class="col-md-3 d-grid"><button type="submit" class="btn btn-sm cn-btn-purple">{% if a.submission %}Resubmit{% else %}Submit Assignment{% endif %}</button></div>
+        </form>
+    </div>
+    {% empty %}
+    <div class="alert alert-info">No assignments published for your current semester yet.</div>
+    {% endfor %}
+</div>
+{% endblock %}

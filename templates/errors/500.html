@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}500 Server Error | {{ site_name }}{% endblock %}
+{% block content %}
+<div class="container py-5 text-center" style="min-height: 60vh;">
+    <h1 class="display-1 fw-bold text-danger">500</h1>
+    <h3 class="fw-bold mb-2">Unexpected Server Error</h3>
+    <p class="text-muted mb-4">Something went wrong while processing your request. Please try again shortly.</p>
+    <a href="{% url 'home' %}" class="btn cn-btn-purple">Return Home</a>
+</div>
+{% endblock %}

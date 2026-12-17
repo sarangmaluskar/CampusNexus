@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}400 Bad Request | {{ site_name }}{% endblock %}
+{% block content %}
+<div class="container py-5 text-center" style="min-height: 60vh;">
+    <h1 class="display-1 fw-bold text-primary">400</h1>
+    <h3 class="fw-bold mb-2">Invalid Request</h3>
+    <p class="text-muted mb-4">The request could not be processed due to invalid parameters.</p>
+    <a href="{% url 'home' %}" class="btn cn-btn-purple">Return Home</a>
+</div>
+{% endblock %}

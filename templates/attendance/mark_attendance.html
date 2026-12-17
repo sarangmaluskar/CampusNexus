@@ -1,0 +1,67 @@
+{% extends "portal_base.html" %}
+{% block title %}Mark Attendance | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Mark &amp; Update Attendance</h3>
+    <p class="text-muted small mb-0">Select a subject and date. Students below 75% automatically receive low-attendance alerts.</p>
+</div>
+
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Subject</label>
+            <select name="subject_id" class="form-select">
+                {% for s in subjects %}
+                <option value="{{ s.id }}" {% if s.id == selected_subject_id %}selected{% endif %}>{{ s.code }} - {{ s.name }} (Sem {{ s.semester }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Date</label>
+            <input type="date" name="date" value="{{ selected_date }}" class="form-control">
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn cn-btn-navy">Load Roster</button>
+        </div>
+    </div>
+</form>
+
+{% if students_rows %}
+<form method="post" class="cn-card p-3" data-loading>
+    {% csrf_token %}
+    <input type="hidden" name="subject_id" value="{{ selected_subject_id }}">
+    <input type="hidden" name="date" value="{{ selected_date }}">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Class Roster ({{ students_rows|length }} students)</h6>
+        <button type="submit" class="btn cn-btn-purple"><i class="fa-solid fa-floppy-disk me-2"></i>Save Attendance</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Student ID</th><th>Name</th><th>Status</th><th>Remarks</th></tr></thead>
+            <tbody>
+                {% for st in students_rows %}
+                <tr>
+                    <td><code>{{ st.student_id }}</code></td>
+                    <td class="fw-semibold">{{ st.full_name }}</td>
+                    <td>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <input type="radio" class="btn-check" name="status_{{ st.id }}" id="p_{{ st.id }}" value="present" {% if st.attendance_status == 'present' %}checked{% endif %}>
+                            <label class="btn btn-outline-success" for="p_{{ st.id }}">Present</label>
+                            <input type="radio" class="btn-check" name="status_{{ st.id }}" id="l_{{ st.id }}" value="late" {% if st.attendance_status == 'late' %}checked{% endif %}>
+                            <label class="btn btn-outline-warning" for="l_{{ st.id }}">Late</label>
+                            <input type="radio" class="btn-check" name="status_{{ st.id }}" id="a_{{ st.id }}" value="absent" {% if st.attendance_status == 'absent' %}checked{% endif %}>
+                            <label class="btn btn-outline-danger" for="a_{{ st.id }}">Absent</label>
+                        </div>
+                    </td>
+                    <td><input type="text" name="remarks_{{ st.id }}" value="{{ st.attendance_remarks }}" class="form-control form-control-sm" placeholder="Optional note"></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</form>
+{% else %}
+<div class="alert alert-info">No students enrolled in the selected subject's course/semester.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "portal_base.html" %}
+{% block title %}My Attendance | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Subject-Wise Attendance</h3>
+        <p class="text-muted small mb-0">{{ student.full_name }} ({{ student.student_id }})</p>
+    </div>
+    <div class="cn-card px-4 py-2 text-center">
+        <small class="text-muted d-block">Overall Attendance</small>
+        <span class="h4 fw-bold {% if summary.overall_percentage < 75 %}text-danger{% else %}text-success{% endif %}">{{ summary.overall_percentage }}%</span>
+    </div>
+</div>
+
+{% if summary.low_attendance_alerts %}
+<div class="alert alert-danger mb-4">
+    <h6 class="fw-bold"><i class="fa-solid fa-triangle-exclamation me-2"></i>Low Attendance Alert (Below 75%)</h6>
+    <ul class="mb-0 small">
+        {% for row in summary.low_attendance_alerts %}
+        <li><strong>{{ row.subject_code }} - {{ row.subject_name }}:</strong> {{ row.percentage }}% ({{ row.present }}/{{ row.total }} classes)</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="cn-card p-3 mb-4">
+    <h6 class="fw-bold mb-3">Subject Breakdown</h6>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Subject</th><th>Present</th><th>Late</th><th>Absent</th><th>Total</th><th>Percentage</th></tr></thead>
+            <tbody>
+                {% for row in summary.subjects %}
+                <tr>
+                    <td><strong>{{ row.subject_code }}</strong> - {{ row.subject_name }}</td>
+                    <td class="text-success fw-semibold">{{ row.present }}</td>
+                    <td class="text-warning">{{ row.late }}</td>
+                    <td class="text-danger">{{ row.absent }}</td>
+                    <td>{{ row.total }}</td>
+                    <td style="min-width: 180px;">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 8px;">
+                                <div class="progress-bar bg-{% if row.is_low %}danger{% else %}success{% endif %}" style="width: {{ row.percentage }}%;"></div>
+                            </div>
+                            <span class="small fw-bold">{{ row.percentage }}%</span>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No attendance records yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="cn-card p-3">
+    <h6 class="fw-bold mb-3">Recent Attendance History</h6>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Date</th><th>Subject</th><th>Status</th><th>Remarks</th></tr></thead>
+            <tbody>
+                {% for log in recent_logs %}
+                <tr>
+                    <td>{{ log.date }}</td>
+                    <td>{{ log.subject_name }}</td>
+                    <td><span class="badge bg-{% if log.status == 'present' %}success{% elif log.status == 'late' %}warning text-dark{% else %}danger{% endif %}">{{ log.status|title }}</span></td>
+                    <td class="small text-muted">{{ log.remarks|default:"-" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-3">No recent attendance logs.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

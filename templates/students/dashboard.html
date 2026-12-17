@@ -1,0 +1,129 @@
+{% extends "portal_base.html" %}
+{% block title %}Student Dashboard | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Welcome, {{ student.full_name }}</h3>
+        <p class="text-muted small mb-0">
+            ID: <code>{{ student.student_id }}</code> &bull; {{ course.name|default:"Program" }} &bull; Semester {{ student.semester }}
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'student_id_card' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-id-card me-1"></i>Digital ID Card</a>
+        <a href="{% url 'my_report_card_pdf' %}" class="btn btn-sm cn-btn-purple"><i class="fa-solid fa-file-pdf me-1"></i>Report Card</a>
+    </div>
+</div>
+
+{% if att_summary.low_attendance_alerts %}
+<div class="alert alert-danger mb-4">
+    <i class="fa-solid fa-triangle-exclamation me-2"></i>
+    <strong>Low Attendance Warning:</strong> Attendance is below 75% in
+    {% for r in att_summary.low_attendance_alerts %}<span class="badge bg-danger me-1">{{ r.subject_code }} ({{ r.percentage }}%)</span>{% endfor %}
+</div>
+{% endif %}
+
+{% if overdue_books %}
+<div class="alert alert-warning mb-4">
+    <i class="fa-solid fa-book me-2"></i>
+    <strong>Library Overdue Alert:</strong> You have {{ overdue_books|length }} overdue book(s). <a href="{% url 'my_library' %}" class="fw-bold">View Library Records</a>.
+</div>
+{% endif %}
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="cn-kpi-card">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <div class="small text-muted fw-semibold">Overall Attendance</div>
+                    <div class="h2 fw-bold mb-0 {% if att_summary.overall_percentage < 75 %}text-danger{% else %}text-success{% endif %}">{{ att_summary.overall_percentage }}%</div>
+                </div>
+                <div class="cn-kpi-icon bg-purple-soft"><i class="fa-solid fa-calendar-check"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="cn-kpi-card">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <div class="small text-muted fw-semibold">Current CGPA</div>
+                    <div class="h2 fw-bold text-primary mb-0">{{ grade_summary.cgpa }}</div>
+                </div>
+                <div class="cn-kpi-icon bg-navy-soft"><i class="fa-solid fa-graduation-cap"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="cn-kpi-card">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <div class="small text-muted fw-semibold">Pending Fees</div>
+                    <div class="h2 fw-bold mb-0">${{ pending_fee_balance|floatformat:0 }}</div>
+                </div>
+                <div class="cn-kpi-icon bg-purple-soft"><i class="fa-solid fa-receipt"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="cn-kpi-card">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <div class="small text-muted fw-semibold">Pending Assignments</div>
+                    <div class="h2 fw-bold mb-0">{{ pending_assignments_count }}</div>
+                </div>
+                <div class="cn-kpi-icon bg-navy-soft"><i class="fa-solid fa-file-arrow-up"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="cn-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Upcoming Assignment Deadlines</h6>
+                <a href="{% url 'student_assignments' %}" class="small">View all</a>
+            </div>
+            <div class="d-grid gap-2">
+                {% for a in pending_assignments %}
+                <div class="p-3 rounded-3 border d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">{{ a.title }}</div>
+                        <small class="text-muted">{{ a.subject_name }} &bull; Max {{ a.max_marks }} marks</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-warning text-dark mb-1">Due: {{ a.due_date }}</span>
+                        <div><a href="{% url 'student_assignments' %}" class="small fw-semibold">Submit &rarr;</a></div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-muted small py-3 text-center">All assignments submitted!</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="cn-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">College Announcements</h6>
+                <a href="{% url 'announcements_hub' %}" class="small">See all</a>
+            </div>
+            <div class="d-grid gap-2">
+                {% for ann in announcements %}
+                <div class="p-2 rounded-3 border">
+                    <div class="d-flex justify-content-between">
+                        <strong class="small">{{ ann.title }}</strong>
+                        <span class="badge bg-purple-soft">{{ ann.priority|title }}</span>
+                    </div>
+                    <small class="text-muted">{{ ann.content|truncatechars:95 }}</small>
+                </div>
+                {% empty %}
+                <div class="text-muted small">No recent announcements.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

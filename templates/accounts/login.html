@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{% if portal_role %}{{ portal_role|title }} {% endif %}Login | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="py-5" style="min-height: 78vh; background: linear-gradient(135deg, rgba(15,23,42,0.04), rgba(109,40,217,0.07));">
+    <div class="container">
+        <div class="row justify-content-center align-items-center">
+            <div class="col-md-7 col-lg-5">
+                <div class="cn-card p-4 p-md-5 shadow-lg">
+                    <div class="text-center mb-4">
+                        <span class="cn-brand-badge mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.4rem;">
+                            <i class="fa-solid fa-{% if active_tab == 'admin' %}user-shield{% elif active_tab == 'faculty' %}chalkboard-user{% else %}user-graduate{% endif %}"></i>
+                        </span>
+                        <h3 class="fw-bold mb-1">
+                            {% if portal_role %}{{ portal_role|title }} Portal Sign In{% else %}CampusNexus ERP Sign In{% endif %}
+                        </h3>
+                        <p class="small text-muted mb-0">Authenticate securely via MongoDB session engine</p>
+                    </div>
+
+                    {% if not portal_role %}
+                    <ul class="nav nav-pills nav-fill mb-4 p-1 rounded-3" style="background: var(--cn-surface-alt);">
+                        <li class="nav-item">
+                            <a class="nav-link py-2 small fw-semibold {% if active_tab == 'student' %}active cn-btn-purple{% endif %}" href="{% url 'student_login' %}">Student</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link py-2 small fw-semibold {% if active_tab == 'faculty' %}active cn-btn-purple{% endif %}" href="{% url 'faculty_login' %}">Faculty</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link py-2 small fw-semibold {% if active_tab == 'admin' %}active cn-btn-purple{% endif %}" href="{% url 'admin_login' %}">Admin</a>
+                        </li>
+                    </ul>
+                    {% endif %}
+
+                    {% if error_msg %}
+                    <div class="alert alert-danger py-2 small"><i class="fa-solid fa-circle-exclamation me-1"></i>{{ error_msg }}</div>
+                    {% endif %}
+
+                    <form method="post" data-loading>
+                        {% csrf_token %}
+                        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+                        <input type="hidden" name="role" value="{{ active_tab }}">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Email or Username</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fa-solid fa-envelope text-muted"></i></span>
+                                <input type="text" name="identifier" value="{{ identifier|default:'' }}" class="form-control" required placeholder="e.g. {{ active_tab }}@campusnexus.edu">
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fa-solid fa-lock text-muted"></i></span>
+                                <input type="password" name="password" class="form-control" required placeholder="Enter your password">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn cn-btn-purple w-100 py-2 fw-semibold">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In to {{ active_tab|title }} Portal
+                        </button>
+                    </form>
+
+                    <div class="mt-4 pt-3 border-top">
+                        <div class="d-flex justify-content-between small mb-2">
+                            <a href="{% url 'student_login' %}" class="text-decoration-none">Student Login</a>
+                            <a href="{% url 'faculty_login' %}" class="text-decoration-none">Faculty Login</a>
+                            <a href="{% url 'admin_login' %}" class="text-decoration-none">Admin Login</a>
+                        </div>
+                        <div class="p-2 px-3 rounded-3 small" style="background: var(--cn-surface-alt);">
+                            <div class="fw-semibold mb-1"><i class="fa-solid fa-key me-1 text-primary"></i>Demo Credentials (seeded):</div>
+                            <div class="text-muted" style="font-size: 0.78rem;">
+                                Admin: <code>admin@campusnexus.edu</code> / <code>Admin@123</code><br>
+                                Faculty: <code>faculty@campusnexus.edu</code> / <code>Faculty@123</code><br>
+                                Student: <code>student@campusnexus.edu</code> / <code>Student@123</code>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

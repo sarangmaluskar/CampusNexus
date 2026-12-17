@@ -1,0 +1,77 @@
+{% extends "portal_base.html" %}
+{% block title %}Examinations | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Examination Schedule</h3>
+        <p class="text-muted small mb-0">Manage midterm and final examination schedules across programs.</p>
+    </div>
+    {% if can_create %}
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#createExamModal"><i class="fa-solid fa-plus me-2"></i>Schedule Exam</button>
+    {% endif %}
+</div>
+
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead><tr><th>Code</th><th>Examination</th><th>Type</th><th>Course / Sem</th><th>Subject</th><th>Date</th><th>Max Marks</th>{% if can_create %}<th class="text-end">Action</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for ex in pagination.items %}
+                <tr>
+                    <td><code>{{ ex.exam_code }}</code></td>
+                    <td class="fw-semibold">{{ ex.title }}</td>
+                    <td><span class="badge bg-purple-soft">{{ ex.exam_type }}</span></td>
+                    <td>{{ ex.course_name }} (Sem {{ ex.semester }})</td>
+                    <td>{{ ex.subject_name }}</td>
+                    <td>{{ ex.exam_date }}</td>
+                    <td>{{ ex.max_marks }}</td>
+                    {% if can_create %}
+                    <td class="text-end">
+                        <form method="post" class="d-inline" data-confirm="Delete this examination?">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="exam_id" value="{{ ex.id }}">
+                            <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No examinations scheduled yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+
+{% if can_create %}
+<div class="modal fade" id="createExamModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create">
+                <div class="modal-header"><h5 class="modal-title">Schedule Examination</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body d-grid gap-3">
+                    <div><label class="form-label small fw-semibold">Title</label><input type="text" name="title" class="form-control" required placeholder="Mid-Semester Examination Fall 2026"></div>
+                    <div class="row g-2">
+                        <div class="col-6"><label class="form-label small fw-semibold">Exam Code</label><input type="text" name="exam_code" class="form-control" required placeholder="EXM-2026-MID"></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Type</label><select name="exam_type" class="form-select"><option>Midterm</option><option>End-Semester</option><option>Practical</option></select></div>
+                    </div>
+                    <div><label class="form-label small fw-semibold">Course</label><select name="course_id" class="form-select" required>{% for c in courses %}<option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+                    <div><label class="form-label small fw-semibold">Subject (optional)</label><select name="subject_id" class="form-select"><option value="">All Course Subjects</option>{% for s in subjects %}<option value="{{ s.id }}">{{ s.code }} - {{ s.name }}</option>{% endfor %}</select></div>
+                    <div class="row g-2">
+                        <div class="col-4"><label class="form-label small fw-semibold">Semester</label><input type="number" name="semester" class="form-control" value="1" min="1" max="12"></div>
+                        <div class="col-4"><label class="form-label small fw-semibold">Date</label><input type="date" name="exam_date" class="form-control" required></div>
+                        <div class="col-4"><label class="form-label small fw-semibold">Max Marks</label><input type="number" name="max_marks" class="form-control" value="100" min="10" max="500"></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Save Exam</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

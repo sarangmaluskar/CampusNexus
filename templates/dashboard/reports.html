@@ -1,0 +1,78 @@
+{% extends "portal_base.html" %}
+{% block title %}Reports &amp; Exports | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Downloadable Institutional Reports</h3>
+    <p class="text-muted small mb-0">Generate real-time PDF and CSV exports directly from MongoDB collections.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6 col-lg-4">
+        <div class="cn-card p-4 h-100">
+            <div class="cn-kpi-icon bg-purple-soft mb-3"><i class="fa-solid fa-user-graduate"></i></div>
+            <h5 class="fw-bold">Students Directory</h5>
+            <p class="small text-muted">Complete list of enrolled students, IDs, departments, courses, and semesters.</p>
+            <div class="d-flex gap-2">
+                <a href="{% url 'export_report' 'students' 'pdf' %}" class="btn btn-sm cn-btn-purple"><i class="fa-solid fa-file-pdf me-1"></i>PDF</a>
+                <a href="{% url 'export_report' 'students' 'csv' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-csv me-1"></i>CSV</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <div class="cn-card p-4 h-100">
+            <div class="cn-kpi-icon bg-navy-soft mb-3"><i class="fa-solid fa-clipboard-user"></i></div>
+            <h5 class="fw-bold">Attendance Logs</h5>
+            <p class="small text-muted">Subject-wise student attendance entries, dates, and status records.</p>
+            <div class="d-flex gap-2">
+                <a href="{% url 'export_report' 'attendance' 'pdf' %}" class="btn btn-sm cn-btn-purple"><i class="fa-solid fa-file-pdf me-1"></i>PDF</a>
+                <a href="{% url 'export_report' 'attendance' 'csv' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-csv me-1"></i>CSV</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <div class="cn-card p-4 h-100">
+            <div class="cn-kpi-icon bg-purple-soft mb-3"><i class="fa-solid fa-credit-card"></i></div>
+            <h5 class="fw-bold">Fee Collection &amp; Invoices</h5>
+            <p class="small text-muted">Invoice balances, paid amounts, statuses, and due dates.</p>
+            <div class="d-flex gap-2">
+                <a href="{% url 'export_report' 'fees' 'pdf' %}" class="btn btn-sm cn-btn-purple"><i class="fa-solid fa-file-pdf me-1"></i>PDF</a>
+                <a href="{% url 'export_report' 'fees' 'csv' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-csv me-1"></i>CSV</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <div class="cn-card p-4 h-100">
+            <div class="cn-kpi-icon bg-navy-soft mb-3"><i class="fa-solid fa-user-check"></i></div>
+            <h5 class="fw-bold">Admissions Report</h5>
+            <p class="small text-muted">Application numbers, applicant details, courses, and review statuses.</p>
+            <div class="d-flex gap-2">
+                <a href="{% url 'export_report' 'admissions' 'pdf' %}" class="btn btn-sm cn-btn-purple"><i class="fa-solid fa-file-pdf me-1"></i>PDF</a>
+                <a href="{% url 'export_report' 'admissions' 'csv' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-csv me-1"></i>CSV</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <div class="cn-card p-4 h-100">
+            <div class="cn-kpi-icon bg-purple-soft mb-3"><i class="fa-solid fa-award"></i></div>
+            <h5 class="fw-bold">Examination Results</h5>
+            <p class="small text-muted">Subject marks, percentages, letter grades, and pass/fail summaries.</p>
+            <div class="d-flex gap-2">
+                <a href="{% url 'export_report' 'results' 'pdf' %}" class="btn btn-sm cn-btn-purple"><i class="fa-solid fa-file-pdf me-1"></i>PDF</a>
+                <a href="{% url 'export_report' 'results' 'csv' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-csv me-1"></i>CSV</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <div class="cn-card p-4 h-100">
+            <div class="cn-kpi-icon bg-navy-soft mb-3"><i class="fa-solid fa-book"></i></div>
+            <h5 class="fw-bold">Library Inventory</h5>
+            <p class="small text-muted">Catalog ISBNs, categories, total copies, and available stock.</p>
+            <div class="d-flex gap-2">
+                <a href="{% url 'export_report' 'library' 'pdf' %}" class="btn btn-sm cn-btn-purple"><i class="fa-solid fa-file-pdf me-1"></i>PDF</a>
+                <a href="{% url 'export_report' 'library' 'csv' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-csv me-1"></i>CSV</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

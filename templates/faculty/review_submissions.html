@@ -1,0 +1,48 @@
+{% extends "portal_base.html" %}
+{% block title %}Review Submissions | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Submissions: {{ assignment.title }}</h3>
+        <p class="text-muted small mb-0">Due: {{ assignment.due_date }} &bull; Max Marks: {{ assignment.max_marks }}</p>
+    </div>
+    <a href="{% url 'faculty_assignments' %}" class="btn btn-sm btn-outline-secondary">&larr; Back to Assignments</a>
+</div>
+
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Student</th><th>Notes &amp; File</th><th>Status</th><th>Marks &amp; Feedback</th></tr></thead>
+            <tbody>
+                {% for s in submissions %}
+                <tr>
+                    <td><div class="fw-semibold">{{ s.student_name }}</div><small class="text-muted">{{ s.student_code }}</small></td>
+                    <td>
+                        <div class="small">{{ s.notes|default:"-" }}</div>
+                        {% if s.file_path %}
+                        <a href="{% url 'download_submission' s.id %}" class="btn btn-sm btn-outline-primary mt-1"><i class="fa-solid fa-download me-1"></i>{{ s.original_filename }}</a>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-{% if s.status == 'graded' %}success{% else %}warning text-dark{% endif %}">{{ s.status|title }}</span>
+                        {% if s.is_late %}<span class="badge bg-danger">Late</span>{% endif %}
+                    </td>
+                    <td>
+                        <form method="post" class="d-flex gap-2 align-items-center">
+                            {% csrf_token %}
+                            <input type="hidden" name="submission_id" value="{{ s.id }}">
+                            <input type="number" step="0.5" min="0" max="{{ assignment.max_marks }}" name="marks_awarded" value="{{ s.marks_awarded|default_if_none:'' }}" class="form-control form-control-sm" style="width: 85px;" placeholder="Marks" required>
+                            <input type="text" name="feedback" value="{{ s.feedback }}" class="form-control form-control-sm" placeholder="Feedback">
+                            <button class="btn btn-sm cn-btn-purple">Save</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">No student submissions yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

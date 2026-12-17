@@ -1,0 +1,112 @@
+{% extends "portal_base.html" %}
+{% block title %}Users &amp; Permissions | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">User Accounts &amp; Role Permissions</h3>
+        <p class="text-muted small mb-0">Manage Admin, Faculty, and Student accounts stored in MongoDB.</p>
+    </div>
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#createAdminModal">
+        <i class="fa-solid fa-user-plus me-2"></i>Create Admin Account
+    </button>
+</div>
+
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="row g-2">
+        <div class="col-md-5"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search name, email, or username..."></div>
+        <div class="col-md-4">
+            <select name="role" class="form-select">
+                <option value="">All Roles</option>
+                <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
+                <option value="faculty" {% if role_filter == 'faculty' %}selected{% endif %}>Faculty</option>
+                <option value="student" {% if role_filter == 'student' %}selected{% endif %}>Student</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-grid"><button class="btn cn-btn-navy" type="submit">Filter Users</button></div>
+    </div>
+</form>
+
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead><tr><th>User</th><th>Username</th><th>Role</th><th>Status</th><th>Permissions</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for u in pagination.items %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ u.full_name }}</div>
+                        <small class="text-muted">{{ u.email }}</small>
+                    </td>
+                    <td><code>{{ u.username }}</code></td>
+                    <td><span class="badge bg-{% if u.role == 'admin' %}danger{% elif u.role == 'faculty' %}primary{% else %}info text-dark{% endif %}">{{ u.role|title }}</span></td>
+                    <td><span class="badge bg-{% if u.is_active %}success{% else %}secondary{% endif %}">{% if u.is_active %}Active{% else %}Disabled{% endif %}</span></td>
+                    <td>
+                        {% for p in u.permissions %}
+                        <span class="badge bg-purple-soft mb-1">{{ p }}</span>
+                        {% empty %}
+                        <span class="small text-muted">Standard {{ u.role }}</span>
+                        {% endfor %}
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#permModal{{ u.id }}" title="Permissions"><i class="fa-solid fa-shield-halved"></i></button>
+                            <form method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_active">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <button class="btn btn-sm btn-outline-{% if u.is_active %}warning{% else %}success{% endif %}" title="Toggle Status"><i class="fa-solid fa-power-off"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Permissions Modal -->
+                <div class="modal fade" id="permModal{{ u.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="update_permissions">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <div class="modal-header"><h5 class="modal-title">Permissions: {{ u.full_name }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                <div class="modal-body">
+                                    {% for code, label in available_permissions %}
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="permissions" value="{{ code }}" id="p_{{ u.id }}_{{ code }}" {% if code in u.permissions %}checked{% endif %}>
+                                        <label class="form-check-label" for="p_{{ u.id }}_{{ code }}">{{ label }}</label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Save Permissions</button></div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+
+<!-- Create Admin Modal -->
+<div class="modal fade" id="createAdminModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_admin">
+                <div class="modal-header"><h5 class="modal-title">Create Admin Account</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body d-grid gap-3">
+                    <div><label class="form-label small fw-semibold">Full Name</label><input type="text" name="full_name" class="form-control" required></div>
+                    <div><label class="form-label small fw-semibold">Username</label><input type="text" name="username" class="form-control" required></div>
+                    <div><label class="form-label small fw-semibold">Email</label><input type="email" name="email" class="form-control" required></div>
+                    <div><label class="form-label small fw-semibold">Password (min 8 chars + digit)</label><input type="password" name="password" class="form-control" required minlength="8"></div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Create Admin</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

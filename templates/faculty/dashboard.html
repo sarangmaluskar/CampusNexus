@@ -1,0 +1,69 @@
+{% extends "portal_base.html" %}
+{% block title %}Faculty Dashboard | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Welcome, {{ faculty.full_name }}</h3>
+        <p class="text-muted small mb-0">Employee ID: <code>{{ faculty.employee_id }}</code> &bull; {{ faculty.designation }} &bull; {{ department.name }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'mark_attendance' %}" class="btn btn-sm cn-btn-purple"><i class="fa-solid fa-clipboard-check me-1"></i>Mark Attendance</a>
+        <a href="{% url 'upload_marks' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-award me-1"></i>Upload Marks</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="cn-kpi-card"><div class="small text-muted fw-semibold">Assigned Subjects</div><div class="h2 fw-bold mb-0">{{ assigned_subjects|length }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="cn-kpi-card"><div class="small text-muted fw-semibold">Students Taught</div><div class="h2 fw-bold text-primary mb-0">{{ student_count }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="cn-kpi-card"><div class="small text-muted fw-semibold">Submissions to Grade</div><div class="h2 fw-bold text-warning mb-0">{{ ungraded_submissions }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="cn-kpi-card"><div class="small text-muted fw-semibold">Pending Student Leaves</div><div class="h2 fw-bold text-danger mb-0">{{ pending_leaves }}</div></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="cn-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">My Assigned Subjects &amp; Classes</h6>
+                <a href="{% url 'faculty_classes' %}" class="small">View rosters</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Code</th><th>Subject</th><th>Course</th><th>Sem</th><th>Credits</th></tr></thead>
+                    <tbody>
+                        {% for s in assigned_subjects %}
+                        <tr>
+                            <td><code>{{ s.code }}</code></td>
+                            <td class="fw-semibold">{{ s.name }}</td>
+                            <td class="small">{{ s.course_code }}</td>
+                            <td>Sem {{ s.semester }}</td>
+                            <td>{{ s.credits }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-muted text-center py-3">No subjects assigned yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="cn-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Recent Announcements</h6>
+                <a href="{% url 'announcements_hub' %}" class="small">Publish</a>
+            </div>
+            <div class="d-grid gap-2">
+                {% for ann in announcements %}
+                <div class="p-2 rounded-3 border">
+                    <strong class="small d-block">{{ ann.title }}</strong>
+                    <small class="text-muted">{{ ann.content|truncatechars:90 }}</small>
+                </div>
+                {% empty %}
+                <div class="text-muted small">No recent announcements.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "portal_base.html" %}
+{% block title %}Academic Timetable | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div><h3 class="fw-bold mb-1">Weekly Class Timetable</h3><p class="text-muted small mb-0">Live class schedule synced with courses, subjects, and rooms.</p></div>
+    {% if can_edit %}
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#addSlotModal"><i class="fa-solid fa-plus me-2"></i>Add Class Slot</button>
+    {% endif %}
+</div>
+
+{% if can_edit %}
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="row g-2">
+        <div class="col-md-5"><select name="course_id" class="form-select"><option value="">All / My Schedule</option>{% for c in courses %}<option value="{{ c.id }}" {% if selected_course == c.id %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><input type="number" name="semester" value="{{ selected_semester }}" class="form-control" placeholder="Semester (optional)" min="1" max="12"></div>
+        <div class="col-md-3 d-grid"><button class="btn cn-btn-navy" type="submit">Filter Timetable</button></div>
+    </div>
+</form>
+{% endif %}
+
+<div class="row g-3">
+    {% for day, slots in by_day.items %}
+    <div class="col-md-6 col-xl-4">
+        <div class="cn-card p-3 h-100">
+            <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fa-solid fa-calendar-day me-2"></i>{{ day }}</h6>
+            <div class="d-grid gap-2">
+                {% for sl in slots %}
+                <div class="p-3 rounded-3 border" style="background: var(--cn-surface-alt);">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="badge bg-purple-soft mb-1">{{ sl.start_time }} - {{ sl.end_time }}</span>
+                            <div class="fw-bold">{{ sl.subject_code }}: {{ sl.subject_name }}</div>
+                            <div class="small text-muted">{{ sl.course_code }} (Sem {{ sl.semester }}) &bull; Room {{ sl.room }}</div>
+                            <div class="small text-muted"><i class="fa-solid fa-user-tie me-1"></i>{{ sl.faculty_name }}</div>
+                        </div>
+                        {% if can_edit %}
+                        <form method="post" data-confirm="Remove slot?">
+                            {% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="slot_id" value="{{ sl.id }}">
+                            <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-xmark"></i></button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="small text-muted py-2">No classes scheduled.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if can_edit %}
+<div class="modal fade" id="addSlotModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content"><form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="create">
+        <div class="modal-header"><h5 class="modal-title">Add Timetable Slot</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body d-grid gap-2">
+            <div><label class="form-label small fw-semibold">Course</label><select name="course_id" class="form-select" required>{% for c in courses %}<option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+            <div><label class="form-label small fw-semibold">Subject</label><select name="subject_id" class="form-select" required>{% for s in subjects %}<option value="{{ s.id }}">{{ s.code }} - {{ s.name }} (Sem {{ s.semester }})</option>{% endfor %}</select></div>
+            {% if current_user.role == 'admin' %}
+            <div><label class="form-label small fw-semibold">Faculty</label><select name="faculty_id" class="form-select">{% for f in faculty_list %}<option value="{{ f.id }}">{{ f.full_name }}</option>{% endfor %}</select></div>
+            {% endif %}
+            <div class="row g-2">
+                <div class="col-6"><label class="form-label small fw-semibold">Day</label><select name="day_of_week" class="form-select">{% for d in days %}<option>{{ d }}</option>{% endfor %}</select></div>
+                <div class="col-3"><label class="form-label small fw-semibold">Sem</label><input type="number" name="semester" value="1" class="form-control" min="1" max="12"></div>
+                <div class="col-3"><label class="form-label small fw-semibold">Room</label><input type="text" name="room" value="B-204" class="form-control"></div>
+            </div>
+            <div class="row g-2">
+                <div class="col-6"><label class="form-label small fw-semibold">Start Time</label><input type="time" name="start_time" value="09:00" class="form-control" required></div>
+                <div class="col-6"><label class="form-label small fw-semibold">End Time</label><input type="time" name="end_time" value="10:00" class="form-control" required></div>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Save Slot</button></div>
+    </form></div></div>
+</div>
+{% endif %}
+{% endblock %}

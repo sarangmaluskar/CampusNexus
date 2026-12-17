@@ -1,0 +1,139 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ site_name }} | Smart College Management System{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Public Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark cn-navbar sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="{% url 'home' %}">
+                <span class="cn-brand-badge"><i class="fa-solid fa-graduation-cap"></i></span>
+                <span class="brand-font">{{ site_name }}</span>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="publicNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-lg-1">
+                    <li class="nav-item"><a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'home' %}">Home</a></li>
+                    <li class="nav-item"><a class="nav-link {% if '/about/' in request.path %}active{% endif %}" href="{% url 'about' %}">About</a></li>
+                    <li class="nav-item"><a class="nav-link {% if '/departments/' in request.path %}active{% endif %}" href="{% url 'public_departments' %}">Departments</a></li>
+                    <li class="nav-item"><a class="nav-link {% if '/courses/' in request.path %}active{% endif %}" href="{% url 'public_courses' %}">Courses</a></li>
+                    <li class="nav-item"><a class="nav-link {% if '/faculty-directory/' in request.path %}active{% endif %}" href="{% url 'public_faculty' %}">Faculty</a></li>
+                    <li class="nav-item"><a class="nav-link {% if '/admissions/' in request.path %}active{% endif %}" href="{% url 'admissions_info' %}">Admissions</a></li>
+                    <li class="nav-item"><a class="nav-link {% if '/gallery/' in request.path %}active{% endif %}" href="{% url 'gallery' %}">Gallery</a></li>
+                    <li class="nav-item"><a class="nav-link {% if '/events/' in request.path %}active{% endif %}" href="{% url 'public_events' %}">Events</a></li>
+                    <li class="nav-item"><a class="nav-link {% if '/contact/' in request.path %}active{% endif %}" href="{% url 'contact' %}">Contact</a></li>
+                </ul>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-circle" data-theme-toggle title="Toggle dark/light mode">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                    {% if current_user and current_user.is_authenticated %}
+                        <a href="{% if current_user.role == 'admin' %}{% url 'admin_dashboard' %}{% elif current_user.role == 'faculty' %}{% url 'faculty_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}" class="btn btn-sm cn-btn-purple">
+                            <i class="fa-solid fa-gauge-high me-1"></i> Open {{ current_user.role|title }} Portal
+                        </a>
+                    {% else %}
+                        <div class="dropdown">
+                            <button class="btn btn-sm cn-btn-purple dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="fa-solid fa-right-to-bracket me-1"></i> Portals Login
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                <li><a class="dropdown-item" href="{% url 'student_login' %}"><i class="fa-solid fa-user-graduate me-2 text-primary"></i>Student Login</a></li>
+                                <li><a class="dropdown-item" href="{% url 'faculty_login' %}"><i class="fa-solid fa-chalkboard-user me-2 text-purple"></i>Faculty Login</a></li>
+                                <li><a class="dropdown-item" href="{% url 'admin_login' %}"><i class="fa-solid fa-user-shield me-2 text-danger"></i>Admin Login</a></li>
+                            </ul>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090; margin-top: 62px;">
+        {% for message in messages %}
+        <div class="toast align-items-center text-bg-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}primary{% endif %} border-0 shadow" role="alert">
+            <div class="d-flex">
+                <div class="toast-body fw-medium">{{ message }}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="cn-footer pt-5 pb-4 mt-5">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="cn-brand-badge"><i class="fa-solid fa-graduation-cap"></i></span>
+                        <h5 class="mb-0 text-white fw-bold">{{ college_name }}</h5>
+                    </div>
+                    <p class="small text-secondary mb-3">
+                        Empowering future engineers, scientists, and leaders with smart digital campus workflows, outcome-based learning, and research excellence.
+                    </p>
+                    <p class="small mb-1"><i class="fa-solid fa-location-dot me-2 text-primary"></i>{{ college_address }}</p>
+                    <p class="small mb-1"><i class="fa-solid fa-phone me-2 text-primary"></i>{{ college_phone }}</p>
+                    <p class="small"><i class="fa-solid fa-envelope me-2 text-primary"></i>{{ college_email }}</p>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <h6 class="text-white fw-semibold mb-3">Academics</h6>
+                    <ul class="list-unstyled small d-grid gap-2">
+                        <li><a href="{% url 'public_departments' %}" class="text-secondary">Departments</a></li>
+                        <li><a href="{% url 'public_courses' %}" class="text-secondary">Courses</a></li>
+                        <li><a href="{% url 'public_faculty' %}" class="text-secondary">Faculty Directory</a></li>
+                        <li><a href="{% url 'public_events' %}" class="text-secondary">Events & Notices</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <h6 class="text-white fw-semibold mb-3">Admissions</h6>
+                    <ul class="list-unstyled small d-grid gap-2">
+                        <li><a href="{% url 'admissions_info' %}" class="text-secondary">Admission Guidelines</a></li>
+                        <li><a href="{% url 'admission_apply' %}" class="text-secondary">Apply Online</a></li>
+                        <li><a href="{% url 'admission_track' %}" class="text-secondary">Track Application</a></li>
+                        <li><a href="{% url 'contact' %}" class="text-secondary">Helpdesk & Contact</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3">
+                    <h6 class="text-white fw-semibold mb-3">ERP Portals</h6>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'student_login' %}" class="btn btn-sm btn-outline-light text-start"><i class="fa-solid fa-user-graduate me-2"></i>Student Portal</a>
+                        <a href="{% url 'faculty_login' %}" class="btn btn-sm btn-outline-light text-start"><i class="fa-solid fa-chalkboard-user me-2"></i>Faculty Portal</a>
+                        <a href="{% url 'admin_login' %}" class="btn btn-sm btn-outline-light text-start"><i class="fa-solid fa-shield-halved me-2"></i>Admin Portal</a>
+                    </div>
+                </div>
+            </div>
+            <hr class="border-secondary opacity-25 my-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center small text-secondary">
+                <span>&copy; {% now "Y" %} {{ college_name }}. All rights reserved.</span>
+                <span>Powered by CampusNexus Smart ERP &bull; Django + MongoDB</span>
+            </div>
+        </div>
+    </footer>
+
+    <div id="cnLoaderOverlay" class="cn-loader-overlay">
+        <div class="spinner-border text-light" role="status"><span class="visually-hidden">Loading...</span></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/app.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,132 @@
+{% extends "portal_base.html" %}
+{% block title %}Library Management | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Library Books &amp; Circulation</h3>
+        <p class="text-muted small mb-0">Manage catalog inventory, issue books, and process returns with overdue fines.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#issueBookModal"><i class="fa-solid fa-hand-holding-heart me-1"></i>Issue Book</button>
+        <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#addBookModal"><i class="fa-solid fa-plus me-1"></i>Add Book</button>
+    </div>
+</div>
+
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="input-group">
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search catalog by title, author, ISBN, category...">
+        <button class="btn cn-btn-navy" type="submit">Search Catalog</button>
+    </div>
+</form>
+
+<div class="cn-card p-3 mb-4">
+    <h6 class="fw-bold mb-3">Book Catalog</h6>
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead><tr><th>ISBN</th><th>Title &amp; Author</th><th>Category</th><th>Shelf</th><th>Available / Total</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                {% for b in pagination.items %}
+                <tr>
+                    <td><code>{{ b.isbn }}</code></td>
+                    <td><div class="fw-semibold">{{ b.title }}</div><small class="text-muted">{{ b.author }}</small></td>
+                    <td><span class="badge bg-purple-soft">{{ b.category }}</span></td>
+                    <td>{{ b.shelf_location }}</td>
+                    <td><span class="fw-bold {% if b.available_copies == 0 %}text-danger{% else %}text-success{% endif %}">{{ b.available_copies }}</span> / {{ b.total_copies }}</td>
+                    <td class="text-end">
+                        <form method="post" class="d-inline" data-confirm="Remove book from library?">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_book">
+                            <input type="hidden" name="book_id" value="{{ b.id }}">
+                            <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No books in catalog.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+
+<div class="cn-card p-3">
+    <h6 class="fw-bold mb-3">Circulation Log (Issued &amp; Returned)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Book</th><th>Borrower</th><th>Issue Date</th><th>Due Date</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                {% for t in transactions %}
+                <tr class="{% if t.is_overdue %}table-danger{% endif %}">
+                    <td class="fw-semibold">{{ t.book_title }}</td>
+                    <td>{{ t.borrower_name }} <small class="text-muted">({{ t.borrower_role }})</small></td>
+                    <td>{{ t.issue_date }}</td>
+                    <td>{{ t.due_date }} {% if t.is_overdue %}<span class="badge bg-danger">Overdue</span>{% endif %}</td>
+                    <td><span class="badge bg-{% if t.status == 'returned' %}success{% else %}warning text-dark{% endif %}">{{ t.status|title }}</span></td>
+                    <td class="text-end">
+                        {% if t.status == 'issued' %}
+                        <form method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="return_book">
+                            <input type="hidden" name="transaction_id" value="{{ t.id }}">
+                            <button class="btn btn-sm btn-success">Mark Returned</button>
+                        </form>
+                        {% else %}
+                        <small class="text-muted">Fine: ${{ t.fine_amount|default:0 }}</small>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-3">No circulation transactions yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Book Modal -->
+<div class="modal fade" id="addBookModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_book">
+                <div class="modal-header"><h5 class="modal-title">Add Book to Library</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body d-grid gap-3">
+                    <div><label class="form-label small fw-semibold">Title</label><input type="text" name="title" class="form-control" required></div>
+                    <div><label class="form-label small fw-semibold">Author</label><input type="text" name="author" class="form-control" required></div>
+                    <div class="row g-2">
+                        <div class="col-6"><label class="form-label small fw-semibold">ISBN</label><input type="text" name="isbn" class="form-control" required></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Category</label><input type="text" name="category" class="form-control" value="Computer Science"></div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6"><label class="form-label small fw-semibold">Copies</label><input type="number" name="total_copies" class="form-control" value="5" min="1"></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Shelf Location</label><input type="text" name="shelf_location" class="form-control" value="A-102"></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Add Book</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Issue Book Modal -->
+<div class="modal fade" id="issueBookModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="issue_book">
+                <div class="modal-header"><h5 class="modal-title">Issue Book</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body d-grid gap-3">
+                    <div><label class="form-label small fw-semibold">Select Available Book</label><select name="book_id" class="form-select" required>{% for b in available_books %}<option value="{{ b.id }}">{{ b.title }} ({{ b.available_copies }} avail)</option>{% endfor %}</select></div>
+                    <div><label class="form-label small fw-semibold">Borrower</label><select name="user_id" class="form-select" required>{% for u in borrowers %}<option value="{{ u.id }}">{{ u.full_name }} ({{ u.role|title }})</option>{% endfor %}</select></div>
+                    <div><label class="form-label small fw-semibold">Loan Duration (Days)</label><input type="number" name="due_days" class="form-control" value="14" min="1" max="60"></div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Issue Book</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

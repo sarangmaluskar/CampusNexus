@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Contact Us | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="cn-hero py-5">
+    <div class="container">
+        <h1 class="fw-bold mb-2">Contact Us</h1>
+        <p class="lead opacity-75 mb-0">Have questions about admissions, programs, or campus visits? Reach out anytime.</p>
+    </div>
+</section>
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="cn-card p-4 h-100">
+                    <h4 class="fw-bold mb-3">Campus Helpdesk</h4>
+                    <p class="text-muted small mb-4">Our admissions and academic support desk responds within 1 business day.</p>
+                    <div class="d-grid gap-3 small">
+                        <div class="d-flex gap-3 align-items-start">
+                            <div class="cn-kpi-icon bg-purple-soft"><i class="fa-solid fa-location-dot"></i></div>
+                            <div><strong>Campus Address</strong><div class="text-muted">{{ college_address }}</div></div>
+                        </div>
+                        <div class="d-flex gap-3 align-items-start">
+                            <div class="cn-kpi-icon bg-purple-soft"><i class="fa-solid fa-phone"></i></div>
+                            <div><strong>Phone</strong><div class="text-muted">{{ college_phone }}</div></div>
+                        </div>
+                        <div class="d-flex gap-3 align-items-start">
+                            <div class="cn-kpi-icon bg-purple-soft"><i class="fa-solid fa-envelope"></i></div>
+                            <div><strong>Email</strong><div class="text-muted">{{ college_email }}</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="cn-card p-4">
+                    <h4 class="fw-bold mb-3">Send a Message</h4>
+                    <form method="post" data-loading>
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Your Name *</label>
+                                <input type="text" name="name" class="form-control" required placeholder="Alex Morgan">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Email Address *</label>
+                                <input type="email" name="email" class="form-control" required placeholder="alex@example.com">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Subject *</label>
+                                <input type="text" name="subject" class="form-control" required placeholder="Admission Inquiry / Campus Tour">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Message *</label>
+                                <textarea name="message" rows="4" class="form-control" required placeholder="How can we assist you?"></textarea>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn cn-btn-purple px-4">
+                                    <i class="fa-solid fa-paper-plane me-2"></i>Send Message
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "portal_base.html" %}
+{% block title %}Manage Admissions | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Admission Applications</h3>
+    <p class="text-muted small mb-0">Approving an application automatically enrolls the student with a unique Student ID and Semester 1 fee invoice.</p>
+</div>
+
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="row g-2">
+        <div class="col-md-5"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search applicant, tracking ID, email..."></div>
+        <div class="col-md-4">
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+                <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-grid"><button class="btn cn-btn-navy" type="submit">Filter</button></div>
+    </div>
+</form>
+
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead><tr><th>Tracking #</th><th>Applicant</th><th>Program</th><th>Prev %</th><th>Status</th><th class="text-end">Decision</th></tr></thead>
+            <tbody>
+                {% for a in pagination.items %}
+                <tr>
+                    <td><code>{{ a.application_number }}</code></td>
+                    <td><div class="fw-semibold">{{ a.full_name }}</div><small class="text-muted">{{ a.email }} &bull; {{ a.phone }}</small></td>
+                    <td>{{ a.course_name }}</td>
+                    <td>{{ a.previous_percentage }}%</td>
+                    <td>
+                        <span class="badge bg-{% if a.status == 'approved' %}success{% elif a.status == 'rejected' %}danger{% else %}warning text-dark{% endif %}">{{ a.status|title }}</span>
+                        {% if a.generated_student_id %}<div class="small text-success fw-semibold">{{ a.generated_student_id }}</div>{% endif %}
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            {% if a.status == 'pending' %}
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="approve">
+                                <input type="hidden" name="application_id" value="{{ a.id }}">
+                                <button class="btn btn-sm btn-success" title="Approve & Enroll"><i class="fa-solid fa-check me-1"></i>Approve</button>
+                            </form>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="reject">
+                                <input type="hidden" name="application_id" value="{{ a.id }}">
+                                <button class="btn btn-sm btn-outline-danger" title="Reject"><i class="fa-solid fa-xmark"></i></button>
+                            </form>
+                            {% endif %}
+                            <form method="post" data-confirm="Delete this admission record?">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="application_id" value="{{ a.id }}">
+                                <button class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No admission applications found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

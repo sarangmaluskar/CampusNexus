@@ -1,0 +1,46 @@
+{% extends "portal_base.html" %}
+{% block title %}Contact Messages | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Public Contact Form Submissions</h3>
+    <p class="text-muted small mb-0">Inquiries submitted via the public Contact Us page.</p>
+</div>
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Sender</th><th>Subject &amp; Message</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                {% for m in pagination.items %}
+                <tr>
+                    <td><div class="fw-semibold">{{ m.name }}</div><small class="text-muted">{{ m.email }}</small></td>
+                    <td><div class="fw-semibold small">{{ m.subject }}</div><div class="small text-muted">{{ m.message }}</div></td>
+                    <td><span class="badge bg-{% if m.status == 'read' %}secondary{% else %}primary{% endif %}">{{ m.status|title }}</span></td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            {% if m.status != 'read' %}
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="mark_read">
+                                <input type="hidden" name="message_id" value="{{ m.id }}">
+                                <button class="btn btn-sm btn-outline-success">Mark Read</button>
+                            </form>
+                            {% endif %}
+                            <form method="post" data-confirm="Delete this message?">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="message_id" value="{{ m.id }}">
+                                <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">No contact messages yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

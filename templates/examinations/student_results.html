@@ -1,0 +1,220 @@
+{% extends "portal_base.html" %}
+{% block title %}Results &amp; SGPA/CGPA Calculator | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Examination Results &amp; GPA</h3>
+        <p class="text-muted small mb-0">{{ student.full_name }} ({{ student.student_id }})</p>
+    </div>
+    <a href="{% url 'my_report_card_pdf' %}" class="btn cn-btn-purple"><i class="fa-solid fa-file-pdf me-2"></i>Download Report Card (PDF)</a>
+</div>
+
+<!-- GPA Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="cn-kpi-card">
+            <div class="small text-muted fw-semibold">Cumulative GPA (CGPA)</div>
+            <div class="h2 fw-bold text-primary mb-0">{{ summary.cgpa }} <small class="fs-6 text-muted">/ 10.0</small></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="cn-kpi-card">
+            <div class="small text-muted fw-semibold">Total Credits Evaluated</div>
+            <div class="h2 fw-bold mb-0">{{ summary.total_credits }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="cn-kpi-card">
+            <div class="small text-muted fw-semibold">Semesters Recorded</div>
+            <div class="h2 fw-bold mb-0">{{ summary.semester_sgpas|length }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Semester SGPAs -->
+{% if summary.semester_sgpas %}
+<div class="row g-3 mb-4">
+    {% for s in summary.semester_sgpas %}
+    <div class="col-6 col-md-3">
+        <div class="cn-card p-3 text-center">
+            <div class="small text-muted">Semester {{ s.semester }}</div>
+            <div class="h4 fw-bold text-primary mb-0">{{ s.sgpa }}</div>
+            <small class="text-muted">{{ s.credits }} credits &bull; {{ s.subjects_count }} subjects</small>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Results Table -->
+<div class="cn-card p-3 mb-4">
+    <h6 class="fw-bold mb-3">Official Subject Grades</h6>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Sem</th><th>Exam</th><th>Subject</th><th>Credits</th><th>Marks</th><th>%</th><th>Grade</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for r in results %}
+                <tr>
+                    <td>Sem {{ r.semester }}</td>
+                    <td class="small">{{ r.exam_title }}</td>
+                    <td><strong>{{ r.subject_code }}</strong> - {{ r.subject_name }}</td>
+                    <td>{{ r.credits }}</td>
+                    <td>{{ r.marks_obtained }} / {{ r.max_marks|floatformat:0 }}</td>
+                    <td>{{ r.percentage }}%</td>
+                    <td><span class="badge bg-purple-soft">{{ r.computed_grade }}</span></td>
+                    <td><span class="badge bg-{% if r.computed_status == 'Pass' %}success{% else %}danger{% endif %}">{{ r.computed_status }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No examination results published yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Interactive SGPA & CGPA Calculator with Configurable Grading Rules -->
+<div class="cn-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="fa-solid fa-calculator me-2 text-primary"></i>Interactive SGPA &amp; CGPA Calculator</h5>
+            <small class="text-muted">Customize grading thresholds and simulate your semester SGPA and cumulative CGPA.</small>
+        </div>
+        <button type="button" id="addCalcRowBtn" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-plus me-1"></i>Add Subject</button>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <table class="table table-sm align-middle" id="gpaCalcTable">
+                <thead><tr><th>Subject</th><th>Credits</th><th>Score (%)</th><th>Grade</th><th>Points</th><th></th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td><input type="text" class="form-control form-control-sm" value="Subject 1"></td>
+                        <td style="width: 85px;"><input type="number" class="form-control form-control-sm calc-credits" value="4" min="1" max="10"></td>
+                        <td style="width: 95px;"><input type="number" class="form-control form-control-sm calc-pct" value="84" min="0" max="100"></td>
+                        <td class="calc-grade fw-bold text-primary">A+</td>
+                        <td class="calc-pts">9.0</td>
+                        <td><button type="button" class="btn btn-sm btn-outline-danger remove-calc-row"><i class="fa-solid fa-xmark"></i></button></td>
+                    </tr>
+                    <tr>
+                        <td><input type="text" class="form-control form-control-sm" value="Subject 2"></td>
+                        <td><input type="number" class="form-control form-control-sm calc-credits" value="3" min="1" max="10"></td>
+                        <td><input type="number" class="form-control form-control-sm calc-pct" value="76" min="0" max="100"></td>
+                        <td class="calc-grade fw-bold text-primary">A</td>
+                        <td class="calc-pts">8.0</td>
+                        <td><button type="button" class="btn btn-sm btn-outline-danger remove-calc-row"><i class="fa-solid fa-xmark"></i></button></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="d-flex flex-wrap gap-3 align-items-center mt-3 p-3 rounded-3" style="background: var(--cn-surface-alt);">
+                <div><small class="text-muted d-block">Simulated SGPA</small><span class="h4 fw-bold text-primary" id="simSgpa">8.57</span></div>
+                <div class="ms-3">
+                    <label class="small text-muted d-block">Prior Credits / Prior CGPA (optional)</label>
+                    <div class="d-flex gap-2">
+                        <input type="number" id="priorCredits" class="form-control form-control-sm" style="width: 95px;" value="{{ summary.total_credits }}" min="0" placeholder="Credits">
+                        <input type="number" step="0.01" id="priorCgpa" class="form-control form-control-sm" style="width: 95px;" value="{{ summary.cgpa }}" min="0" max="10" placeholder="CGPA">
+                    </div>
+                </div>
+                <div class="ms-auto"><small class="text-muted d-block">Projected CGPA</small><span class="h4 fw-bold text-success" id="simCgpa">{{ summary.cgpa }}</span></div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <h6 class="fw-bold small text-uppercase text-muted">Configurable Grading Rules</h6>
+            <table class="table table-sm align-middle" id="rulesConfigTable">
+                <thead><tr><th>Grade</th><th>Min %</th><th>Points</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{{ default_rules_json|safe|json_script:"defaultGradingRulesJson" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    let rules = JSON.parse(JSON.parse(document.getElementById("defaultGradingRulesJson").textContent));
+    const rulesTbody = document.querySelector("#rulesConfigTable tbody");
+
+    function renderRules() {
+        rulesTbody.innerHTML = "";
+        rules.forEach((r, idx) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td><strong>${r.grade}</strong></td>
+                <td><input type="number" class="form-control form-control-sm rule-min" data-idx="${idx}" value="${r.min_pct}" min="0" max="100"></td>
+                <td><input type="number" step="0.5" class="form-control form-control-sm rule-pts" data-idx="${idx}" value="${r.points}" min="0" max="10"></td>
+            `;
+            rulesTbody.appendChild(tr);
+        });
+        rulesTbody.querySelectorAll("input").forEach((inp) => {
+            inp.addEventListener("input", () => {
+                const i = Number(inp.dataset.idx);
+                if (inp.classList.contains("rule-min")) rules[i].min_pct = Number(inp.value) || 0;
+                if (inp.classList.contains("rule-pts")) rules[i].points = Number(inp.value) || 0;
+                recalculate();
+            });
+        });
+    }
+
+    function evalRule(pct) {
+        const sorted = [...rules].sort((a, b) => b.min_pct - a.min_pct);
+        for (const r of sorted) {
+            if (pct >= r.min_pct) return r;
+        }
+        return { grade: "F", points: 0 };
+    }
+
+    function recalculate() {
+        let semCredits = 0, semWeighted = 0;
+        document.querySelectorAll("#gpaCalcTable tbody tr").forEach((tr) => {
+            const cr = Number(tr.querySelector(".calc-credits").value) || 0;
+            const pct = Number(tr.querySelector(".calc-pct").value) || 0;
+            const res = evalRule(pct);
+            tr.querySelector(".calc-grade").textContent = res.grade;
+            tr.querySelector(".calc-pts").textContent = res.points.toFixed(1);
+            semCredits += cr;
+            semWeighted += cr * res.points;
+        });
+        const sgpa = semCredits ? (semWeighted / semCredits) : 0;
+        document.getElementById("simSgpa").textContent = sgpa.toFixed(2);
+
+        const pCr = Number(document.getElementById("priorCredits").value) || 0;
+        const pCgpa = Number(document.getElementById("priorCgpa").value) || 0;
+        const totalCr = pCr + semCredits;
+        const projCgpa = totalCr ? ((pCr * pCgpa + semWeighted) / totalCr) : 0;
+        document.getElementById("simCgpa").textContent = projCgpa.toFixed(2);
+    }
+
+    document.getElementById("addCalcRowBtn").addEventListener("click", () => {
+        const tbody = document.querySelector("#gpaCalcTable tbody");
+        const count = tbody.children.length + 1;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td><input type="text" class="form-control form-control-sm" value="Subject ${count}"></td>
+            <td><input type="number" class="form-control form-control-sm calc-credits" value="4" min="1" max="10"></td>
+            <td><input type="number" class="form-control form-control-sm calc-pct" value="80" min="0" max="100"></td>
+            <td class="calc-grade fw-bold text-primary">A+</td>
+            <td class="calc-pts">9.0</td>
+            <td><button type="button" class="btn btn-sm btn-outline-danger remove-calc-row"><i class="fa-solid fa-xmark"></i></button></td>
+        `;
+        tbody.appendChild(tr);
+        recalculate();
+    });
+
+    document.getElementById("gpaCalcTable").addEventListener("input", recalculate);
+    document.getElementById("priorCredits").addEventListener("input", recalculate);
+    document.getElementById("priorCgpa").addEventListener("input", recalculate);
+    document.getElementById("gpaCalcTable").addEventListener("click", (e) => {
+        const btn = e.target.closest(".remove-calc-row");
+        if (btn) {
+            btn.closest("tr").remove();
+            recalculate();
+        }
+    });
+
+    renderRules();
+    recalculate();
+});
+</script>
+{% endblock %}

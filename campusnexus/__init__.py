@@ -1,0 +1,1 @@
+"""CampusNexus Django project package."""

@@ -1,0 +1,54 @@
+{% extends "portal_base.html" %}
+{% block title %}Announcements | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div><h3 class="fw-bold mb-1">Campus Announcements</h3><p class="text-muted small mb-0">Official notices targeted to students, faculty, and staff.</p></div>
+    {% if can_publish %}
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#publishAnnModal"><i class="fa-solid fa-bullhorn me-2"></i>Publish Announcement</button>
+    {% endif %}
+</div>
+
+<div class="d-grid gap-3">
+    {% for ann in pagination.items %}
+    <div class="cn-card p-4">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+                <span class="badge bg-{% if ann.priority == 'urgent' %}danger{% elif ann.priority == 'important' %}warning text-dark{% else %}primary{% endif %} me-1">{{ ann.priority|title }}</span>
+                <span class="badge bg-purple-soft">Target: {{ ann.target_role|title }}</span>
+                <h5 class="fw-bold mt-2 mb-0">{{ ann.title }}</h5>
+            </div>
+            {% if can_publish %}
+            <form method="post" data-confirm="Delete announcement?">
+                {% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="announcement_id" value="{{ ann.id }}">
+                <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+            </form>
+            {% endif %}
+        </div>
+        <p class="small text-muted mb-2">{{ ann.content }}</p>
+        <small class="text-muted">Posted by {{ ann.author_name }} ({{ ann.author_role|title }}) &bull; {{ ann.created_at|slice:":10" }}</small>
+    </div>
+    {% empty %}
+    <div class="alert alert-info">No announcements yet.</div>
+    {% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+
+{% if can_publish %}
+<div class="modal fade" id="publishAnnModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content"><form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="create">
+        <div class="modal-header"><h5 class="modal-title">Publish Announcement</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body d-grid gap-3">
+            <div><label class="form-label small fw-semibold">Title</label><input type="text" name="title" class="form-control" required></div>
+            <div class="row g-2">
+                <div class="col-6"><label class="form-label small fw-semibold">Audience</label><select name="target_role" class="form-select"><option value="all">All (Public + Portals)</option><option value="student">Students Only</option><option value="faculty">Faculty Only</option></select></div>
+                <div class="col-6"><label class="form-label small fw-semibold">Priority</label><select name="priority" class="form-select"><option value="normal">Normal</option><option value="important">Important</option><option value="urgent">Urgent</option></select></div>
+            </div>
+            <div><label class="form-label small fw-semibold">Message</label><textarea name="content" rows="4" class="form-control" required></textarea></div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Publish &amp; Notify</button></div>
+    </form></div></div>
+</div>
+{% endif %}
+{% endblock %}

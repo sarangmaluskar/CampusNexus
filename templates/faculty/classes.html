@@ -1,0 +1,45 @@
+{% extends "portal_base.html" %}
+{% block title %}Assigned Classes &amp; Students | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Assigned Classes &amp; Student Rosters</h3>
+    <p class="text-muted small mb-0">Select an assigned subject to inspect enrolled students.</p>
+</div>
+
+<form method="get" class="cn-card p-3 mb-4">
+    <div class="row g-2">
+        <div class="col-md-5">
+            <select name="subject_id" class="form-select">
+                {% for s in assigned_subjects %}
+                <option value="{{ s.id }}" {% if selected_subject and s.id == selected_subject.id %}selected{% endif %}>{{ s.code }} - {{ s.name }} ({{ s.course_code }} Sem {{ s.semester }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-5"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search student name, ID, email..."></div>
+        <div class="col-md-2 d-grid"><button class="btn cn-btn-purple" type="submit">View Roster</button></div>
+    </div>
+</form>
+
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead><tr><th>Student ID</th><th>Full Name</th><th>Email</th><th>Phone</th><th>Semester</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for st in students %}
+                <tr>
+                    <td><code>{{ st.student_id }}</code></td>
+                    <td class="fw-semibold">{{ st.full_name }}</td>
+                    <td class="small">{{ st.email }}</td>
+                    <td class="small">{{ st.phone }}</td>
+                    <td>Sem {{ st.semester }}</td>
+                    <td><span class="badge bg-success">{{ st.enrollment_status|title }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No students found for this class.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

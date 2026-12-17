@@ -1,0 +1,51 @@
+{% extends "portal_base.html" %}
+{% block title %}Manage Events | {{ site_name }}{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div><h3 class="fw-bold mb-1">Campus Events</h3><p class="text-muted small mb-0">Publish workshops, convocations, and tech summits.</p></div>
+    <button class="btn cn-btn-purple" data-bs-toggle="modal" data-bs-target="#addEventModal"><i class="fa-solid fa-plus me-2"></i>Create Event</button>
+</div>
+<div class="cn-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Date</th><th>Event</th><th>Category</th><th>Venue</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                {% for ev in pagination.items %}
+                <tr>
+                    <td><code>{{ ev.event_date }}</code></td>
+                    <td><div class="fw-semibold">{{ ev.title }}</div><small class="text-muted">{{ ev.description|truncatechars:80 }}</small></td>
+                    <td><span class="badge bg-purple-soft">{{ ev.category }}</span></td>
+                    <td>{{ ev.venue }}</td>
+                    <td class="text-end">
+                        <form method="post" data-confirm="Delete event?">
+                            {% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="event_id" value="{{ ev.id }}">
+                            <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No events scheduled.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</div>
+<div class="modal fade" id="addEventModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content"><form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="create">
+        <div class="modal-header"><h5 class="modal-title">Publish Event</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body d-grid gap-2">
+            <div><label class="form-label small fw-semibold">Title</label><input type="text" name="title" class="form-control" required></div>
+            <div class="row g-2">
+                <div class="col-6"><label class="form-label small fw-semibold">Date</label><input type="date" name="event_date" class="form-control" required></div>
+                <div class="col-6"><label class="form-label small fw-semibold">Category</label><input type="text" name="category" value="Technical" class="form-control"></div>
+            </div>
+            <div><label class="form-label small fw-semibold">Venue</label><input type="text" name="venue" value="Main Auditorium" class="form-control"></div>
+            <div><label class="form-label small fw-semibold">Description</label><textarea name="description" rows="3" class="form-control"></textarea></div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn cn-btn-purple">Publish Event</button></div>
+    </form></div></div>
+</div>
+{% endblock %}

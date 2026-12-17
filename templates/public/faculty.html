@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Faculty Directory | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="cn-hero py-5">
+    <div class="container">
+        <h1 class="fw-bold mb-2">Distinguished Faculty</h1>
+        <p class="lead opacity-75 mb-0">Learn from accomplished researchers, professors, and industry mentors.</p>
+    </div>
+</section>
+<section class="py-5">
+    <div class="container">
+        <form method="get" class="cn-card p-3 mb-4">
+            <div class="row g-2">
+                <div class="col-md-9">
+                    <select name="department_id" class="form-select">
+                        <option value="">All Departments</option>
+                        {% for d in departments %}
+                        <option value="{{ d.id }}" {% if dept_filter == d.id %}selected{% endif %}>{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 d-grid">
+                    <button class="btn cn-btn-purple" type="submit">Filter Faculty</button>
+                </div>
+            </div>
+        </form>
+        <div class="row g-4">
+            {% for f in faculty_list %}
+            <div class="col-md-6 col-lg-4">
+                <div class="cn-card cn-card-hover p-4 h-100">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="cn-kpi-icon bg-purple-soft rounded-circle"><i class="fa-solid fa-user-tie"></i></div>
+                        <div>
+                            <h5 class="fw-bold mb-0">{{ f.full_name }}</h5>
+                            <small class="text-primary fw-medium">{{ f.designation }}</small>
+                        </div>
+                    </div>
+                    <p class="small mb-1"><strong>Department:</strong> {{ f.department_name }}</p>
+                    <p class="small mb-1"><strong>Qualification:</strong> {{ f.qualification }}</p>
+                    <p class="small mb-1"><strong>Specialization:</strong> {{ f.specialization|default:"Academic Research" }}</p>
+                    <p class="small text-muted mb-0"><strong>Experience:</strong> {{ f.experience_years }} years</p>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12"><div class="alert alert-info">No faculty profiles available.</div></div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
