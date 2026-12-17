@@ -190,7 +190,7 @@ def student_fees_view(request):
             if remaining <= 0:
                 messages.info(request, "Invoice already paid.")
             else:
-                method = sanitize_text(request.POST.get("payment_method", "CampusPay Demo"), 40)
+                method = sanitize_text(request.POST.get("payment_method", "CampusPay Online"), 40)
                 _, receipt_no = _record_fee_payment(
                     fee_doc, remaining, method, "Self-Service Portal Payment", stu["full_name"]
                 )
