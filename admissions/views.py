@@ -104,7 +104,7 @@ def apply_admission_view(request):
 
     return render(
         request,
-        "public/admission_apply.html",
+        "site/admission_apply.html",
         {"courses": courses, "submitted_app": submitted_app},
     )
 
@@ -125,7 +125,7 @@ def track_admission_view(request):
 
     return render(
         request,
-        "public/admission_track.html",
+        "site/admission_track.html",
         {
             "application": application,
             "searched": searched,

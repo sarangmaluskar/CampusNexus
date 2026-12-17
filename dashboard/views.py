@@ -44,7 +44,7 @@ def home_view(request):
 
     return render(
         request,
-        "public/home.html",
+        "site/home.html",
         {
             "departments": departments,
             "courses": courses,
@@ -63,7 +63,7 @@ def about_view(request):
         "departments": get_collection("departments").count_documents({}),
         "courses": get_collection("courses").count_documents({}),
     }
-    return render(request, "public/about.html", {"stats": stats})
+    return render(request, "site/about.html", {"stats": stats})
 
 
 def public_departments_view(request):
@@ -71,7 +71,7 @@ def public_departments_view(request):
     courses = serialize_list(list(get_collection("courses").find()))
     for d in departments:
         d["course_count"] = sum(1 for c in courses if c.get("department_id") == d["id"])
-    return render(request, "public/departments.html", {"departments": departments})
+    return render(request, "site/departments.html", {"departments": departments})
 
 
 def public_courses_view(request):
@@ -86,7 +86,7 @@ def public_courses_view(request):
     courses = enrich_courses(serialize_list(list(get_collection("courses").find(query).sort("name", 1))))
     return render(
         request,
-        "public/courses.html",
+        "site/courses.html",
         {
             "courses": courses,
             "departments": list(get_departments_map().values()),
@@ -108,7 +108,7 @@ def public_faculty_view(request):
         f["department_name"] = d.get("name", "-")
     return render(
         request,
-        "public/faculty.html",
+        "site/faculty.html",
         {
             "faculty_list": faculty_list,
             "departments": list(dept_map.values()),
@@ -119,7 +119,7 @@ def public_faculty_view(request):
 
 def admissions_info_view(request):
     courses = enrich_courses(serialize_list(list(get_collection("courses").find().sort("name", 1))))
-    return render(request, "public/admissions_info.html", {"courses": courses})
+    return render(request, "site/admissions_info.html", {"courses": courses})
 
 
 def gallery_view(request):
@@ -149,7 +149,7 @@ def gallery_view(request):
             "caption": "1,200-seat amphitheater hosting annual tech summits & hackathons.",
         },
     ]
-    return render(request, "public/gallery.html", {"gallery_items": gallery_items})
+    return render(request, "site/gallery.html", {"gallery_items": gallery_items})
 
 
 def public_events_view(request):
@@ -159,7 +159,7 @@ def public_events_view(request):
     )
     return render(
         request,
-        "public/events.html",
+        "site/events.html",
         {"events": events, "announcements": announcements},
     )
 
@@ -189,7 +189,7 @@ def contact_view(request):
             messages.success(request, "Thank you! Your inquiry has been received and stored.")
             return redirect("contact")
 
-    return render(request, "public/contact.html")
+    return render(request, "site/contact.html")
 
 
 # -------------------- Admin Portal Views --------------------

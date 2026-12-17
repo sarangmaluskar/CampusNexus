@@ -33,3 +33,6 @@ Thumbs.db
 coverage.xml
 .coverage
 htmlcov/
+.vercel/
+
+.vercel
