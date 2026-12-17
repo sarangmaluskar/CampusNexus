@@ -17,7 +17,9 @@ SECRET_KEY = os.getenv(
     "dev-only-fallback-change-in-production-campusnexus-secret-key",
 )
 
-DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() in ("true", "1", "yes")
+IS_VERCEL = bool(os.getenv("VERCEL"))
+
+DEBUG = os.getenv("DJANGO_DEBUG", "False" if IS_VERCEL else "True").lower() in ("true", "1", "yes")
 
 ALLOWED_HOSTS = [
     h.strip()
@@ -25,7 +27,6 @@ ALLOWED_HOSTS = [
     if h.strip()
 ]
 
-IS_VERCEL = bool(os.getenv("VERCEL"))
 if IS_VERCEL and ".vercel.app" not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(".vercel.app")
 

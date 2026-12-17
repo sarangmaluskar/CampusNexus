@@ -3,6 +3,11 @@
 {% block title %}{{ site_name }} | Smart College Management System{% endblock %}
 
 {% block content %}
+{% if db_error %}
+<div class="alert alert-warning rounded-0 mb-0 text-center small fw-semibold">
+    <i class="fa-solid fa-database me-2"></i>MongoDB connection not configured yet for this environment. Set <code>MONGODB_URI</code> (MongoDB Atlas) and <code>MONGODB_DB_NAME=campusnexus_db</code> in your environment variables, then run <code>seed.py</code>.
+</div>
+{% endif %}
 <!-- Hero Section -->
 <section class="cn-hero">
     <div class="container">

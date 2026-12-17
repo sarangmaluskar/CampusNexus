@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from django.contrib import messages
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
+from pymongo.errors import PyMongoError
 
 from accounts.decorators import login_required_role
 from academics.services import enrich_courses, get_departments_map
@@ -22,18 +23,25 @@ from database.validators import safe_regex_query, sanitize_text, validate_email,
 
 def home_view(request):
     """Public college landing page powered by live MongoDB data."""
-    departments = serialize_list(list(get_collection("departments").find().sort("name", 1).limit(6)))
-    courses = enrich_courses(serialize_list(list(get_collection("courses").find().sort("name", 1).limit(6))))
-    events = serialize_list(list(get_collection("events").find().sort("event_date", 1).limit(4)))
-    announcements = serialize_list(
-        list(get_collection("announcements").find({"is_public": True}).sort("created_at", -1).limit(4))
-    )
-    stats = {
-        "students": get_collection("students").count_documents({}),
-        "faculty": get_collection("faculty").count_documents({}),
-        "departments": get_collection("departments").count_documents({}),
-        "courses": get_collection("courses").count_documents({}),
-    }
+    db_error = False
+    try:
+        departments = serialize_list(list(get_collection("departments").find().sort("name", 1).limit(6)))
+        courses = enrich_courses(serialize_list(list(get_collection("courses").find().sort("name", 1).limit(6))))
+        events = serialize_list(list(get_collection("events").find().sort("event_date", 1).limit(4)))
+        announcements = serialize_list(
+            list(get_collection("announcements").find({"is_public": True}).sort("created_at", -1).limit(4))
+        )
+        stats = {
+            "students": get_collection("students").count_documents({}),
+            "faculty": get_collection("faculty").count_documents({}),
+            "departments": get_collection("departments").count_documents({}),
+            "courses": get_collection("courses").count_documents({}),
+        }
+    except PyMongoError:
+        db_error = True
+        departments, courses, events, announcements = [], [], [], []
+        stats = {"students": 0, "faculty": 0, "departments": 0, "courses": 0}
+
     return render(
         request,
         "public/home.html",
@@ -43,6 +51,7 @@ def home_view(request):
             "events": events,
             "announcements": announcements,
             "stats": stats,
+            "db_error": db_error,
         },
     )
 
