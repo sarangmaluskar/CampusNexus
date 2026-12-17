@@ -56,6 +56,16 @@
                         </button>
                     </form>
 
+                    <div class="d-flex align-items-center my-3">
+                        <hr class="flex-grow-1">
+                        <span class="px-2 small text-muted">or</span>
+                        <hr class="flex-grow-1">
+                    </div>
+                    <a href="{% url 'google_login' %}" class="btn btn-outline-secondary w-100 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2">
+                        <i class="fa-brands fa-google text-danger"></i>
+                        <span>Sign Up with Google</span>
+                    </a>
+
                     <div class="mt-4 pt-3 border-top text-center small">
                         Already have an account? <a href="{% url 'student_login' %}" class="fw-semibold">Sign In here</a>
                     </div>

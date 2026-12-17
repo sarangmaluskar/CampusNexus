@@ -2,6 +2,8 @@
 
 import json
 import os
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
 from django.test import Client, SimpleTestCase, override_settings
 
 # Ensure tests run against an isolated test database, never wiping live campusnexus_db
@@ -285,6 +287,35 @@ class CampusNexusIntegrationTests(SimpleTestCase):
         self.assertContains(resp, "Self Registered Student")
         self.assertIsNotNone(get_collection("users").find_one({"email": "personal.user@example.com"}))
         self.assertIsNotNone(get_collection("students").find_one({"email": "personal.user@example.com"}))
+
+    @override_settings(GOOGLE_CLIENT_ID="test-client-id", GOOGLE_CLIENT_SECRET="test-secret")
+    def test_google_oauth_login_and_auto_registration(self):
+        c = Client()
+        # 1. Start OAuth -> redirects to accounts.google.com with state in MongoDB session
+        r1 = c.get("/accounts/google/login/")
+        self.assertEqual(r1.status_code, 302)
+        self.assertIn("accounts.google.com/o/oauth2/v2/auth", r1["Location"])
+        state = parse_qs(urlparse(r1["Location"]).query)["state"][0]
+
+        # 2. Invalid state is rejected
+        bad_cb = c.get("/accounts/google/callback/?state=wrong&code=abc", follow=True)
+        self.assertEqual(bad_cb.status_code, 200)
+        self.assertContains(bad_cb, "Invalid Google authentication state")
+
+        # 3. Valid callback for new user auto-creates Student + logs in
+        r2 = c.get("/accounts/google/login/")
+        valid_state = parse_qs(urlparse(r2["Location"]).query)["state"][0]
+        mock_profile = {
+            "email": "google.student@example.com",
+            "email_verified": True,
+            "name": "Google Student",
+            "picture": "https://example.com/avatar.png",
+        }
+        with patch("accounts.views._exchange_google_code", return_value=mock_profile):
+            cb = c.get(f"/accounts/google/callback/?state={valid_state}&code=mockcode", follow=True)
+        self.assertEqual(cb.status_code, 200)
+        self.assertContains(cb, "Google Student")
+        self.assertIsNotNone(get_collection("students").find_one({"email": "google.student@example.com"}))
 
     def test_grade_and_sgpa_cgpa_computation(self):
         g, pts, st = compute_grade(92.0)

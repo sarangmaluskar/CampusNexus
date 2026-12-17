@@ -1,6 +1,11 @@
 """Authentication, user profile, notifications, and admin user management views."""
 
 from datetime import datetime, timezone
+import json
+import secrets
+import urllib.parse
+import urllib.request
+from django.conf import settings
 from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
@@ -230,6 +235,176 @@ def register_view(request):
         "accounts/register.html",
         {"courses": courses, "error_msg": error_msg, "form_data": form_data},
     )
+
+
+def _google_redirect_uri(request) -> str:
+    return request.build_absolute_uri("/accounts/google/callback/")
+
+
+def google_login_view(request):
+    """Redirect user to Google OAuth 2.0 consent screen."""
+    client_id = getattr(settings, "GOOGLE_CLIENT_ID", "").strip()
+    client_secret = getattr(settings, "GOOGLE_CLIENT_SECRET", "").strip()
+    if not client_id or not client_secret:
+        messages.warning(
+            request,
+            "Google Sign-In is not configured yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in environment variables.",
+        )
+        return redirect("login")
+
+    state = secrets.token_urlsafe(32)
+    request.session["google_oauth_state"] = state
+    params = urllib.parse.urlencode(
+        {
+            "client_id": client_id,
+            "redirect_uri": _google_redirect_uri(request),
+            "response_type": "code",
+            "scope": "openid email profile",
+            "state": state,
+            "prompt": "select_account",
+        }
+    )
+    return redirect(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
+
+
+def _exchange_google_code(code: str, redirect_uri: str, client_id: str, client_secret: str) -> dict:
+    """Exchange Google authorization code for access token and fetch userinfo."""
+    token_data = urllib.parse.urlencode(
+        {
+            "code": code,
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "redirect_uri": redirect_uri,
+            "grant_type": "authorization_code",
+        }
+    ).encode("utf-8")
+    token_req = urllib.request.Request(
+        "https://oauth2.googleapis.com/token",
+        data=token_data,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    with urllib.request.urlopen(token_req, timeout=10) as resp:
+        token_json = json.loads(resp.read().decode("utf-8"))
+
+    access_token = token_json.get("access_token")
+    if not access_token:
+        raise ValueError("Missing access_token from Google")
+
+    userinfo_req = urllib.request.Request(
+        "https://openidconnect.googleapis.com/v1/userinfo",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+    with urllib.request.urlopen(userinfo_req, timeout=10) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def google_callback_view(request):
+    """Handle Google OAuth 2.0 callback, verify state, and log in or register student."""
+    if request.GET.get("error"):
+        messages.error(request, "Google sign-in was cancelled or denied.")
+        return redirect("login")
+
+    expected_state = request.session.pop("google_oauth_state", None)
+    received_state = request.GET.get("state", "")
+    code = request.GET.get("code", "")
+
+    if not expected_state or not secrets.compare_digest(expected_state, received_state) or not code:
+        messages.error(request, "Invalid Google authentication state. Please try again.")
+        return redirect("login")
+
+    client_id = getattr(settings, "GOOGLE_CLIENT_ID", "").strip()
+    client_secret = getattr(settings, "GOOGLE_CLIENT_SECRET", "").strip()
+    if not client_id or not client_secret:
+        messages.error(request, "Google Sign-In credentials are not configured.")
+        return redirect("login")
+
+    try:
+        profile = _exchange_google_code(
+            code, _google_redirect_uri(request), client_id, client_secret
+        )
+    except Exception:
+        messages.error(request, "Could not verify your Google account. Please try again.")
+        return redirect("login")
+
+    email = sanitize_text(profile.get("email", ""), 254).lower()
+    if not email or not profile.get("email_verified", False):
+        messages.error(request, "Your Google account email is not verified.")
+        return redirect("login")
+
+    full_name = sanitize_text(profile.get("name", ""), 120) or email.split("@")[0]
+    picture = sanitize_text(profile.get("picture", ""), 400)
+
+    try:
+        users_col = get_collection("users")
+        user_doc = users_col.find_one({"email": email})
+        if user_doc:
+            if not user_doc.get("is_active", True):
+                messages.error(request, "Your account is currently deactivated. Contact the administrator.")
+                return redirect("login")
+            if picture and not user_doc.get("avatar_url"):
+                users_col.update_one({"_id": user_doc["_id"]}, {"$set": {"avatar_url": picture}})
+                user_doc["avatar_url"] = picture
+            login_user(request, user_doc)
+            messages.success(request, f"Signed in with Google as {user_doc.get('full_name', email)}!")
+            return redirect(role_dashboard_url(user_doc.get("role", "student")))
+
+        # Auto-provision a new Student account for first-time Google visitors
+        from admissions.views import generate_unique_student_id
+
+        base_username = email.split("@")[0][:24] or "student"
+        username = base_username
+        n = 1
+        while users_col.find_one({"username": username}):
+            username = f"{base_username}{n}"
+            n += 1
+
+        now = datetime.now(timezone.utc)
+        user_doc = {
+            "username": username,
+            "email": email,
+            "full_name": full_name,
+            "role": "student",
+            "password_hash": hash_password(secrets.token_urlsafe(24)),
+            "auth_provider": "google",
+            "permissions": [],
+            "is_active": True,
+            "avatar_url": picture,
+            "created_at": now,
+            "updated_at": now,
+        }
+        uid = users_col.insert_one(user_doc).inserted_id
+        user_doc["_id"] = uid
+
+        course_doc = get_collection("courses").find_one()
+        course_code = course_doc["code"] if course_doc else "GEN"
+        student_code = generate_unique_student_id(course_code)
+        get_collection("students").insert_one(
+            {
+                "student_id": student_code,
+                "user_id": uid,
+                "full_name": full_name,
+                "email": email,
+                "phone": "",
+                "dob": "",
+                "gender": "Prefer not to say",
+                "address": "",
+                "guardian_name": "",
+                "guardian_phone": "",
+                "department_id": course_doc["department_id"] if course_doc else None,
+                "course_id": course_doc["_id"] if course_doc else None,
+                "semester": 1,
+                "batch_year": datetime.now().year,
+                "enrollment_status": "active",
+                "avatar_url": picture,
+                "created_at": now,
+            }
+        )
+        login_user(request, user_doc)
+        messages.success(request, f"Welcome to CampusNexus, {full_name}! Student ID: {student_code}")
+        return redirect("student_dashboard")
+    except PyMongoError:
+        messages.error(request, "Database unavailable. Please try again shortly.")
+        return redirect("login")
 
 
 def logout_view(request):
