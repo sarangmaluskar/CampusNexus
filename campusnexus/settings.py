@@ -121,11 +121,15 @@ USE_TZ = True
 # Static & Media files
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = Path("/tmp/staticfiles") if IS_VERCEL else (BASE_DIR / "staticfiles")
+if IS_VERCEL:
+    STATIC_ROOT.mkdir(parents=True, exist_ok=True)
 WHITENOISE_USE_FINDERS = True
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path("/tmp/media") if IS_VERCEL else (BASE_DIR / "media")
+if IS_VERCEL:
+    MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
 # Branding
 SITE_NAME = os.getenv("SITE_NAME", "CampusNexus")

@@ -57,20 +57,26 @@ def home_view(request):
 
 
 def about_view(request):
-    stats = {
-        "students": get_collection("students").count_documents({}),
-        "faculty": get_collection("faculty").count_documents({}),
-        "departments": get_collection("departments").count_documents({}),
-        "courses": get_collection("courses").count_documents({}),
-    }
+    try:
+        stats = {
+            "students": get_collection("students").count_documents({}),
+            "faculty": get_collection("faculty").count_documents({}),
+            "departments": get_collection("departments").count_documents({}),
+            "courses": get_collection("courses").count_documents({}),
+        }
+    except PyMongoError:
+        stats = {"students": 0, "faculty": 0, "departments": 0, "courses": 0}
     return render(request, "site/about.html", {"stats": stats})
 
 
 def public_departments_view(request):
-    departments = serialize_list(list(get_collection("departments").find().sort("name", 1)))
-    courses = serialize_list(list(get_collection("courses").find()))
-    for d in departments:
-        d["course_count"] = sum(1 for c in courses if c.get("department_id") == d["id"])
+    try:
+        departments = serialize_list(list(get_collection("departments").find().sort("name", 1)))
+        courses = serialize_list(list(get_collection("courses").find()))
+        for d in departments:
+            d["course_count"] = sum(1 for c in courses if c.get("department_id") == d["id"])
+    except PyMongoError:
+        departments = []
     return render(request, "site/departments.html", {"departments": departments})
 
 
@@ -83,13 +89,17 @@ def public_courses_view(request):
     if q:
         rx = safe_regex_query(q)
         query["$or"] = [{"name": rx}, {"code": rx}, {"description": rx}]
-    courses = enrich_courses(serialize_list(list(get_collection("courses").find(query).sort("name", 1))))
+    try:
+        courses = enrich_courses(serialize_list(list(get_collection("courses").find(query).sort("name", 1))))
+        departments = list(get_departments_map().values())
+    except PyMongoError:
+        courses, departments = [], []
     return render(
         request,
         "site/courses.html",
         {
             "courses": courses,
-            "departments": list(get_departments_map().values()),
+            "departments": departments,
             "dept_filter": dept_filter,
             "q": q,
         },
@@ -101,24 +111,31 @@ def public_faculty_view(request):
     query = {}
     if dept_filter and to_object_id(dept_filter):
         query["department_id"] = to_object_id(dept_filter)
-    faculty_list = serialize_list(list(get_collection("faculty").find(query).sort("full_name", 1)))
-    dept_map = get_departments_map()
-    for f in faculty_list:
-        d = dept_map.get(f.get("department_id", ""), {})
-        f["department_name"] = d.get("name", "-")
+    try:
+        faculty_list = serialize_list(list(get_collection("faculty").find(query).sort("full_name", 1)))
+        dept_map = get_departments_map()
+        for f in faculty_list:
+            d = dept_map.get(f.get("department_id", ""), {})
+            f["department_name"] = d.get("name", "-")
+        departments = list(dept_map.values())
+    except PyMongoError:
+        faculty_list, departments = [], []
     return render(
         request,
         "site/faculty.html",
         {
             "faculty_list": faculty_list,
-            "departments": list(dept_map.values()),
+            "departments": departments,
             "dept_filter": dept_filter,
         },
     )
 
 
 def admissions_info_view(request):
-    courses = enrich_courses(serialize_list(list(get_collection("courses").find().sort("name", 1))))
+    try:
+        courses = enrich_courses(serialize_list(list(get_collection("courses").find().sort("name", 1))))
+    except PyMongoError:
+        courses = []
     return render(request, "site/admissions_info.html", {"courses": courses})
 
 
@@ -153,10 +170,13 @@ def gallery_view(request):
 
 
 def public_events_view(request):
-    events = serialize_list(list(get_collection("events").find().sort("event_date", 1)))
-    announcements = serialize_list(
-        list(get_collection("announcements").find({"is_public": True}).sort("created_at", -1).limit(12))
-    )
+    try:
+        events = serialize_list(list(get_collection("events").find().sort("event_date", 1)))
+        announcements = serialize_list(
+            list(get_collection("announcements").find({"is_public": True}).sort("created_at", -1).limit(12))
+        )
+    except PyMongoError:
+        events, announcements = [], []
     return render(
         request,
         "site/events.html",
@@ -176,18 +196,21 @@ def contact_view(request):
         elif not ok_email:
             messages.error(request, email)
         else:
-            get_collection("contact_messages").insert_one(
-                {
-                    "name": name,
-                    "email": email,
-                    "subject": subject,
-                    "message": message_text,
-                    "status": "unread",
-                    "created_at": datetime.now(timezone.utc),
-                }
-            )
-            messages.success(request, "Thank you! Your inquiry has been received and stored.")
-            return redirect("contact")
+            try:
+                get_collection("contact_messages").insert_one(
+                    {
+                        "name": name,
+                        "email": email,
+                        "subject": subject,
+                        "message": message_text,
+                        "status": "unread",
+                        "created_at": datetime.now(timezone.utc),
+                    }
+                )
+                messages.success(request, "Thank you! Your inquiry has been received and stored.")
+                return redirect("contact")
+            except PyMongoError:
+                messages.error(request, "Database unavailable. Please configure MONGODB_URI first.")
 
     return render(request, "site/contact.html")
 

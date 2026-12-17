@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import random
 from django.contrib import messages
 from django.shortcuts import redirect, render
+from pymongo.errors import PyMongoError
 
 from accounts.auth import hash_password
 from accounts.decorators import login_required_role
@@ -44,11 +45,14 @@ def generate_application_number() -> str:
 
 def apply_admission_view(request):
     """Public online admission application form."""
-    courses = list(get_courses_map().values())
-    departments = get_departments_map()
-    for c in courses:
-        dept = departments.get(c.get("department_id", ""))
-        c["department_name"] = dept["name"] if dept else ""
+    try:
+        courses = list(get_courses_map().values())
+        departments = get_departments_map()
+        for c in courses:
+            dept = departments.get(c.get("department_id", ""))
+            c["department_name"] = dept["name"] if dept else ""
+    except PyMongoError:
+        courses = []
 
     submitted_app = None
     if request.method == "POST":
@@ -65,7 +69,17 @@ def apply_admission_view(request):
         prev_percentage = validate_float(request.POST.get("previous_percentage", 0), 0.0, 0.0, 100.0)
         statement = sanitize_text(request.POST.get("statement"), 800)
 
-        course_doc = get_collection("courses").find_one({"_id": course_id}) if course_id else None
+        try:
+            course_doc = get_collection("courses").find_one({"_id": course_id}) if course_id else None
+        except PyMongoError:
+            course_doc = None
+            messages.error(request, "Database unavailable. Please configure MONGODB_URI first.")
+            return render(
+                request,
+                "site/admission_apply.html",
+                {"courses": courses, "submitted_app": submitted_app},
+            )
+
         if not full_name or not course_doc or not dob:
             messages.error(request, "Full name, date of birth, and target course are required.")
         elif not ok_email:
@@ -118,10 +132,13 @@ def track_admission_view(request):
 
     if app_no and email:
         searched = True
-        doc = get_collection("admissions").find_one(
-            {"application_number": app_no, "email": email}
-        )
-        application = serialize_doc(doc)
+        try:
+            doc = get_collection("admissions").find_one(
+                {"application_number": app_no, "email": email}
+            )
+            application = serialize_doc(doc)
+        except PyMongoError:
+            messages.error(request, "Database unavailable. Please configure MONGODB_URI first.")
 
     return render(
         request,

@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
+from pymongo.errors import PyMongoError
 
 from accounts.auth import (
     authenticate_user,
@@ -53,35 +54,38 @@ def _handle_login(request, portal_role: str | None = None):
             selected_role = None
 
         ip = get_client_ip(request)
-        limited, retry_secs = is_login_rate_limited(ip, identifier)
-        if limited:
-            error_msg = (
-                f"Too many failed login attempts. Please wait {retry_secs} seconds before trying again."
-            )
-            return render(
-                request,
-                "accounts/login.html",
-                {
-                    "portal_role": portal_role,
-                    "active_tab": selected_role or active_tab,
-                    "error_msg": error_msg,
-                    "identifier": identifier,
-                    "next_url": next_url,
-                },
-                status=429,
-            )
+        try:
+            limited, retry_secs = is_login_rate_limited(ip, identifier)
+            if limited:
+                error_msg = (
+                    f"Too many failed login attempts. Please wait {retry_secs} seconds before trying again."
+                )
+                return render(
+                    request,
+                    "accounts/login.html",
+                    {
+                        "portal_role": portal_role,
+                        "active_tab": selected_role or active_tab,
+                        "error_msg": error_msg,
+                        "identifier": identifier,
+                        "next_url": next_url,
+                    },
+                    status=429,
+                )
 
-        user_doc, err = authenticate_user(identifier, password, expected_role=selected_role)
-        if user_doc:
-            clear_failed_logins(ip, identifier)
-            login_user(request, user_doc)
-            messages.success(request, f"Welcome back, {user_doc.get('full_name', user_doc['username'])}!")
-            return redirect(next_url or role_dashboard_url(user_doc["role"]))
-        else:
-            record_failed_login(ip, identifier)
-            error_msg = err
-            if selected_role:
-                active_tab = selected_role
+            user_doc, err = authenticate_user(identifier, password, expected_role=selected_role)
+            if user_doc:
+                clear_failed_logins(ip, identifier)
+                login_user(request, user_doc)
+                messages.success(request, f"Welcome back, {user_doc.get('full_name', user_doc['username'])}!")
+                return redirect(next_url or role_dashboard_url(user_doc["role"]))
+            else:
+                record_failed_login(ip, identifier)
+                error_msg = err
+                if selected_role:
+                    active_tab = selected_role
+        except PyMongoError:
+            error_msg = "Database connection unavailable. Please configure MONGODB_URI for this environment."
 
     return render(
         request,
