@@ -73,7 +73,7 @@ def _handle_login(request, portal_role: str | None = None):
                     status=429,
                 )
 
-            user_doc, err = authenticate_user(identifier, password, expected_role=selected_role)
+            user_doc, err = authenticate_user(identifier, password, expected_role=portal_role)
             if user_doc:
                 clear_failed_logins(ip, identifier)
                 login_user(request, user_doc)

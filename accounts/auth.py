@@ -142,15 +142,28 @@ def clear_failed_logins(ip: str, identifier: str):
 
 
 def authenticate_user(identifier: str, password: str, expected_role: str | None = None) -> tuple[dict | None, str]:
-    """Authenticate a user by email or username and optional role check."""
-    ident = sanitize_text(identifier, 120).lower()
+    """Authenticate a user by email, username, student_id, or employee_id with optional role check."""
+    raw_ident = sanitize_text(identifier, 120)
+    ident = raw_ident.lower()
+    upper_ident = raw_ident.upper()
     if not ident or not password:
         return None, "Email/Username and password are required."
 
     users = get_collection("users")
-    user_doc = users.find_one({"$or": [{"email": ident}, {"username": ident}]})
+    user_doc = users.find_one({"$or": [{"email": ident}, {"username": ident}, {"username": raw_ident}]})
+
     if not user_doc:
-        return None, "Invalid credentials. Please check your email/username and password."
+        stu = get_collection("students").find_one({"student_id": upper_ident})
+        if stu and stu.get("user_id"):
+            user_doc = users.find_one({"_id": stu["user_id"]})
+
+    if not user_doc:
+        fac = get_collection("faculty").find_one({"employee_id": upper_ident})
+        if fac and fac.get("user_id"):
+            user_doc = users.find_one({"_id": fac["user_id"]})
+
+    if not user_doc:
+        return None, "Invalid credentials. Please check your email/username/ID and password."
 
     if not user_doc.get("is_active", True):
         return None, "Your account is currently deactivated. Contact the administrator."

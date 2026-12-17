@@ -130,6 +130,11 @@ class CampusNexusIntegrationTests(SimpleTestCase):
         resp = self._login("student@campusnexus.edu", "Student@123", "/accounts/login/student/")
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Aarav Sharma")
+        # Also verify login using Student ID (CN2026CSE001)
+        c_stu_id = Client()
+        r_stu_id = c_stu_id.post("/accounts/login/student/", {"identifier": "CN2026CSE001", "password": "Student@123"}, follow=True)
+        self.assertEqual(r_stu_id.status_code, 200)
+        self.assertContains(r_stu_id, "Aarav Sharma")
         # Verify session persisted in MongoDB sessions collection
         self.assertGreaterEqual(get_collection("sessions").count_documents({"session_data": {"$exists": True}}), 1)
 
