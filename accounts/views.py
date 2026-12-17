@@ -29,6 +29,7 @@ from database.validators import (
     validate_email,
     validate_int,
     validate_password_strength,
+    validate_phone,
 )
 
 
@@ -113,6 +114,122 @@ def faculty_login_view(request):
 
 def admin_login_view(request):
     return _handle_login(request, portal_role="admin")
+
+
+def register_view(request):
+    """Public self-registration for new students using their personal email and password."""
+    user = getattr(request, "mongo_user", None)
+    if user and user.is_authenticated:
+        return redirect(role_dashboard_url(user.role))
+
+    from academics.services import get_courses_map
+    from admissions.views import generate_unique_student_id
+
+    try:
+        courses = list(get_courses_map().values())
+    except PyMongoError:
+        courses = []
+
+    error_msg = ""
+    form_data = {}
+
+    if request.method == "POST":
+        full_name = sanitize_text(request.POST.get("full_name", ""), 120)
+        ok_email, email = validate_email(request.POST.get("email", ""))
+        ok_phone, phone = validate_phone(request.POST.get("phone", ""))
+        course_oid = to_object_id(request.POST.get("course_id"))
+        password = request.POST.get("password", "")
+        confirm_password = request.POST.get("confirm_password", "")
+        form_data = {
+            "full_name": full_name,
+            "email": request.POST.get("email", ""),
+            "phone": request.POST.get("phone", ""),
+            "course_id": request.POST.get("course_id", ""),
+        }
+
+        if not full_name:
+            error_msg = "Full name is required."
+        elif not ok_email:
+            error_msg = email
+        elif not ok_phone:
+            error_msg = phone
+        elif password != confirm_password:
+            error_msg = "Passwords do not match."
+        else:
+            ok_pw, pw_msg = validate_password_strength(password)
+            if not ok_pw:
+                error_msg = pw_msg
+            else:
+                try:
+                    users_col = get_collection("users")
+                    if users_col.find_one({"email": email}):
+                        error_msg = "An account with this email already exists. Please sign in."
+                    else:
+                        course_doc = (
+                            get_collection("courses").find_one({"_id": course_oid})
+                            if course_oid
+                            else get_collection("courses").find_one()
+                        )
+                        base_username = email.split("@")[0][:24] or "student"
+                        username = base_username
+                        n = 1
+                        while users_col.find_one({"username": username}):
+                            username = f"{base_username}{n}"
+                            n += 1
+
+                        now = datetime.now(timezone.utc)
+                        user_doc = {
+                            "username": username,
+                            "email": email,
+                            "full_name": full_name,
+                            "role": "student",
+                            "password_hash": hash_password(password),
+                            "permissions": [],
+                            "is_active": True,
+                            "avatar_url": "",
+                            "created_at": now,
+                            "updated_at": now,
+                        }
+                        uid = users_col.insert_one(user_doc).inserted_id
+                        user_doc["_id"] = uid
+
+                        course_code = course_doc["code"] if course_doc else "GEN"
+                        student_code = generate_unique_student_id(course_code)
+                        get_collection("students").insert_one(
+                            {
+                                "student_id": student_code,
+                                "user_id": uid,
+                                "full_name": full_name,
+                                "email": email,
+                                "phone": phone,
+                                "dob": "",
+                                "gender": "Prefer not to say",
+                                "address": "",
+                                "guardian_name": "",
+                                "guardian_phone": "",
+                                "department_id": course_doc["department_id"] if course_doc else None,
+                                "course_id": course_doc["_id"] if course_doc else None,
+                                "semester": 1,
+                                "batch_year": datetime.now().year,
+                                "enrollment_status": "active",
+                                "avatar_url": "",
+                                "created_at": now,
+                            }
+                        )
+                        login_user(request, user_doc)
+                        messages.success(
+                            request,
+                            f"Account created! Welcome to CampusNexus, {full_name} (ID: {student_code}).",
+                        )
+                        return redirect("student_dashboard")
+                except PyMongoError:
+                    error_msg = "Database unavailable. Please try again shortly."
+
+    return render(
+        request,
+        "accounts/register.html",
+        {"courses": courses, "error_msg": error_msg, "form_data": form_data},
+    )
 
 
 def logout_view(request):

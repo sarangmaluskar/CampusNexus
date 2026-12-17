@@ -266,6 +266,26 @@ class CampusNexusIntegrationTests(SimpleTestCase):
         self.assertEqual(analytics_res.status_code, 200)
         self.assertTrue(analytics_res.json()["success"])
 
+    def test_student_self_registration(self):
+        c = Client()
+        course = get_collection("courses").find_one()
+        resp = c.post(
+            "/accounts/register/",
+            {
+                "full_name": "Self Registered Student",
+                "email": "personal.user@example.com",
+                "phone": "+1 555 876 5432",
+                "course_id": str(course["_id"]),
+                "password": "MyPassword1",
+                "confirm_password": "MyPassword1",
+            },
+            follow=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Self Registered Student")
+        self.assertIsNotNone(get_collection("users").find_one({"email": "personal.user@example.com"}))
+        self.assertIsNotNone(get_collection("students").find_one({"email": "personal.user@example.com"}))
+
     def test_grade_and_sgpa_cgpa_computation(self):
         g, pts, st = compute_grade(92.0)
         self.assertEqual((g, pts, st), ("O", 10.0, "Pass"))

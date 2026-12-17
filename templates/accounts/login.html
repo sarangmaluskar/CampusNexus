@@ -59,10 +59,13 @@
                     </form>
 
                     <div class="mt-4 pt-3 border-top">
-                        <div class="d-flex justify-content-between small">
+                        <div class="d-flex justify-content-between small mb-2">
                             <a href="{% url 'student_login' %}" class="text-decoration-none">Student Login</a>
                             <a href="{% url 'faculty_login' %}" class="text-decoration-none">Faculty Login</a>
                             <a href="{% url 'admin_login' %}" class="text-decoration-none">Admin Login</a>
+                        </div>
+                        <div class="text-center small text-muted pt-1">
+                            New visitor? <a href="{% url 'register' %}" class="fw-semibold text-primary">Create a Student Account</a>
                         </div>
                     </div>
                 </div>
