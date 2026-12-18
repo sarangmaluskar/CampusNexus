@@ -27,7 +27,7 @@
                     <td>{{ t.due_date }} {% if t.is_overdue %}<span class="badge bg-danger">Overdue</span>{% endif %}</td>
                     <td>{{ t.return_date|default:"-" }}</td>
                     <td><span class="badge bg-{% if t.status == 'returned' %}success{% else %}warning text-dark{% endif %}">{{ t.status|title }}</span></td>
-                    <td>${{ t.fine_amount|default:0 }}</td>
+                    <td>₹{{ t.fine_amount|default:0 }}</td>
                 </tr>
                 {% empty %}
                 <tr><td colspan="7" class="text-center text-muted py-3">You have no library transactions.</td></tr>

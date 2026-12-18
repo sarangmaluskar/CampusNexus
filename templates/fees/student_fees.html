@@ -8,9 +8,9 @@
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-4"><div class="cn-kpi-card"><div class="small text-muted">Total Billed</div><div class="h3 fw-bold mb-0">${{ total_billed|floatformat:2 }}</div></div></div>
-    <div class="col-md-4"><div class="cn-kpi-card"><div class="small text-muted">Total Paid</div><div class="h3 fw-bold text-success mb-0">${{ total_paid|floatformat:2 }}</div></div></div>
-    <div class="col-md-4"><div class="cn-kpi-card"><div class="small text-muted">Pending Balance</div><div class="h3 fw-bold text-danger mb-0">${{ total_balance|floatformat:2 }}</div></div></div>
+    <div class="col-md-4"><div class="cn-kpi-card"><div class="small text-muted">Total Billed</div><div class="h3 fw-bold mb-0">₹{{ total_billed|floatformat:2 }}</div></div></div>
+    <div class="col-md-4"><div class="cn-kpi-card"><div class="small text-muted">Total Paid</div><div class="h3 fw-bold text-success mb-0">₹{{ total_paid|floatformat:2 }}</div></div></div>
+    <div class="col-md-4"><div class="cn-kpi-card"><div class="small text-muted">Pending Balance</div><div class="h3 fw-bold text-danger mb-0">₹{{ total_balance|floatformat:2 }}</div></div></div>
 </div>
 
 <div class="cn-card p-3 mb-4">
@@ -24,9 +24,9 @@
                     <td><code>{{ inv.invoice_number }}</code></td>
                     <td class="fw-semibold">{{ inv.title }}</td>
                     <td>{{ inv.due_date }}</td>
-                    <td>${{ inv.amount|floatformat:2 }}</td>
-                    <td class="text-success">${{ inv.paid_amount|floatformat:2 }}</td>
-                    <td class="fw-bold">${{ inv.balance|floatformat:2 }}</td>
+                    <td>₹{{ inv.amount|floatformat:2 }}</td>
+                    <td class="text-success">₹{{ inv.paid_amount|floatformat:2 }}</td>
+                    <td class="fw-bold">₹{{ inv.balance|floatformat:2 }}</td>
                     <td><span class="badge bg-{% if inv.status == 'paid' %}success{% elif inv.status == 'partial' %}warning text-dark{% else %}danger{% endif %}">{{ inv.status|title }}</span></td>
                     <td class="text-end">
                         {% if inv.status != 'paid' %}
@@ -34,7 +34,7 @@
                             {% csrf_token %}
                             <input type="hidden" name="fee_id" value="{{ inv.id }}">
                             <input type="hidden" name="payment_method" value="CampusPay Online">
-                            <button class="btn btn-sm cn-btn-purple">Pay Balance (${{ inv.balance|floatformat:0 }})</button>
+                            <button class="btn btn-sm cn-btn-purple">Pay Balance (₹{{ inv.balance|floatformat:0 }})</button>
                         </form>
                         {% else %}
                         <span class="small text-success fw-semibold"><i class="fa-solid fa-circle-check me-1"></i>Cleared</span>
@@ -59,7 +59,7 @@
                 <tr>
                     <td><code>{{ p.receipt_number }}</code></td>
                     <td>{{ p.invoice_number }}</td>
-                    <td class="fw-bold text-success">${{ p.amount|floatformat:2 }}</td>
+                    <td class="fw-bold text-success">₹{{ p.amount|floatformat:2 }}</td>
                     <td>{{ p.payment_method }}</td>
                     <td>{{ p.paid_at|slice:":10" }}</td>
                     <td class="text-end"><a href="{% url 'fee_receipt_pdf' p.id %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-pdf me-1"></i>PDF Receipt</a></td>

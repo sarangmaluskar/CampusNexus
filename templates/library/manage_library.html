@@ -73,7 +73,7 @@
                             <button class="btn btn-sm btn-success">Mark Returned</button>
                         </form>
                         {% else %}
-                        <small class="text-muted">Fine: ${{ t.fine_amount|default:0 }}</small>
+                        <small class="text-muted">Fine: ₹{{ t.fine_amount|default:0 }}</small>
                         {% endif %}
                     </td>
                 </tr>

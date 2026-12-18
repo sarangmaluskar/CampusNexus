@@ -160,7 +160,7 @@ def get_report_dataset(report_type: str) -> tuple[str, list[str], list[list[str]
         return "Students Directory Report", headers, rows
 
     if report_type == "fees":
-        headers = ["Invoice #", "Student ID", "Title", "Total ($)", "Paid ($)", "Status", "Due Date"]
+        headers = ["Invoice #", "Student ID", "Title", "Total (INR)", "Paid (INR)", "Status", "Due Date"]
         rows = []
         for f in get_collection("fees").find().sort("created_at", -1):
             rows.append([

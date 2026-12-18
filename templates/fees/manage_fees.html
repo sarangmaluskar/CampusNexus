@@ -35,9 +35,9 @@
                     <td><code>{{ f.invoice_number }}</code></td>
                     <td><div class="fw-semibold">{{ f.student_name }}</div><small class="text-muted">{{ f.student_code }}</small></td>
                     <td>{{ f.title }}</td>
-                    <td>${{ f.amount|floatformat:2 }}</td>
-                    <td class="text-success">${{ f.paid_amount|floatformat:2 }}</td>
-                    <td class="fw-bold">${{ f.balance|floatformat:2 }}</td>
+                    <td>₹{{ f.amount|floatformat:2 }}</td>
+                    <td class="text-success">₹{{ f.paid_amount|floatformat:2 }}</td>
+                    <td class="fw-bold">₹{{ f.balance|floatformat:2 }}</td>
                     <td><span class="badge bg-{% if f.status == 'paid' %}success{% elif f.status == 'partial' %}warning text-dark{% else %}danger{% endif %}">{{ f.status|title }}</span></td>
                     <td class="text-end">
                         {% if f.status != 'paid' %}
@@ -61,7 +61,7 @@
                                 <input type="hidden" name="fee_id" value="{{ f.id }}">
                                 <div class="modal-header"><h5 class="modal-title">Record Payment: {{ f.invoice_number }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                 <div class="modal-body d-grid gap-3">
-                                    <div><label class="form-label small fw-semibold">Amount ($)</label><input type="number" step="0.01" name="amount" value="{{ f.balance }}" max="{{ f.balance }}" min="1" class="form-control" required></div>
+                                    <div><label class="form-label small fw-semibold">Amount (₹)</label><input type="number" step="0.01" name="amount" value="{{ f.balance }}" max="{{ f.balance }}" min="1" class="form-control" required></div>
                                     <div><label class="form-label small fw-semibold">Payment Method</label><select name="payment_method" class="form-select"><option>Bank Transfer</option><option>UPI / Card</option><option>Campus Cash Desk</option><option>Scholarship Adjustment</option></select></div>
                                     <div><label class="form-label small fw-semibold">Reference / Note</label><input type="text" name="reference_no" class="form-control" placeholder="Optional transaction ref"></div>
                                 </div>
@@ -90,7 +90,7 @@
                     <td><code>{{ p.receipt_number }}</code></td>
                     <td>{{ p.student_name }}</td>
                     <td>{{ p.invoice_number }}</td>
-                    <td class="fw-bold text-success">${{ p.amount|floatformat:2 }}</td>
+                    <td class="fw-bold text-success">₹{{ p.amount|floatformat:2 }}</td>
                     <td>{{ p.payment_method }}</td>
                     <td class="text-end"><a href="{% url 'fee_receipt_pdf' p.id %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-pdf"></i> Receipt</a></td>
                 </tr>
@@ -114,7 +114,7 @@
                     <div><label class="form-label small fw-semibold">Student</label><select name="student_id" class="form-select" required>{% for s in students %}<option value="{{ s.id }}">{{ s.student_id }} - {{ s.full_name }}</option>{% endfor %}</select></div>
                     <div><label class="form-label small fw-semibold">Fee Title</label><input type="text" name="title" class="form-control" required placeholder="Semester Tuition Fee"></div>
                     <div class="row g-2">
-                        <div class="col-6"><label class="form-label small fw-semibold">Amount ($)</label><input type="number" step="0.01" name="amount" class="form-control" required min="1"></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Amount (₹)</label><input type="number" step="0.01" name="amount" class="form-control" required min="1"></div>
                         <div class="col-6"><label class="form-label small fw-semibold">Due Date</label><input type="date" name="due_date" class="form-control" required></div>
                     </div>
                 </div>

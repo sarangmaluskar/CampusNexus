@@ -110,7 +110,7 @@
                     <p class="small text-primary mb-2">{{ c.department_name }}</p>
                     <p class="small text-muted flex-grow-1">{{ c.description|truncatechars:110 }}</p>
                     <div class="pt-3 border-top d-flex justify-content-between align-items-center">
-                        <span class="fw-semibold small">Tuition: ${{ c.tuition_fee|floatformat:0 }}/yr</span>
+                        <span class="fw-semibold small">Tuition: ₹{{ c.tuition_fee|floatformat:0 }}/yr</span>
                         <a href="{% url 'admission_apply' %}" class="small fw-semibold text-primary">Apply Now &rarr;</a>
                     </div>
                 </div>

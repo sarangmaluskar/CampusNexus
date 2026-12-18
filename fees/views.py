@@ -94,7 +94,7 @@ def manage_fees_view(request):
                 create_notification(
                     stu_doc["user_id"],
                     f"New Fee Invoice: {inv_no}",
-                    f"{title} (${amount:,.2f}) is due on {due_date}.",
+                    f"{title} (₹{amount:,.2f}) is due on {due_date}.",
                     category="fee",
                     link="/fees/my/",
                 )
@@ -120,7 +120,7 @@ def manage_fees_view(request):
                         create_notification(
                             stu_doc["user_id"],
                             f"Payment Receipt: {receipt_no}",
-                            f"Payment of ${amount:,.2f} recorded for {fee_doc['invoice_number']}.",
+                            f"Payment of ₹{amount:,.2f} recorded for {fee_doc['invoice_number']}.",
                             category="fee",
                             link="/fees/my/",
                         )

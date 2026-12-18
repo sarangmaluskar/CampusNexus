@@ -23,8 +23,8 @@ def build_fee_receipt_pdf(payment: dict, fee: dict, student: dict) -> bytes:
         ["Invoice Number:", fee.get("invoice_number", "-"), "Payment Mode:", payment.get("payment_method", "Online")],
         ["Student Name:", student.get("full_name", "-"), "Student ID:", student.get("student_id", "-")],
         ["Fee Description:", fee.get("title", "Tuition Fee"), "Semester:", f"Semester {fee.get('semester', 1)}"],
-        ["Amount Paid:", f"${payment.get('amount', 0):,.2f}", "Invoice Total:", f"${fee.get('amount', 0):,.2f}"],
-        ["Remaining Balance:", f"${max(0, fee.get('amount', 0) - fee.get('paid_amount', 0)):,.2f}", "Status:", fee.get("status", "paid").upper()],
+        ["Amount Paid:", f"Rs. {payment.get('amount', 0):,.2f}", "Invoice Total:", f"Rs. {fee.get('amount', 0):,.2f}"],
+        ["Remaining Balance:", f"Rs. {max(0, fee.get('amount', 0) - fee.get('paid_amount', 0)):,.2f}", "Status:", fee.get("status", "paid").upper()],
     ]
 
     tbl = Table(rows, colWidths=[115, 165, 105, 135])

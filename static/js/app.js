@@ -89,4 +89,31 @@ document.addEventListener("DOMContentLoaded", () => {
             if (loader) loader.classList.add("active");
         });
     });
+
+    // 7. Staggered entrance delay for KPI & feature cards
+    document.querySelectorAll(".cn-kpi-card, .cn-card-hover").forEach((card, idx) => {
+        card.style.animationDelay = `${Math.min(idx * 45, 360)}ms`;
+    });
+
+    // 8. Smooth count-up animation for integer KPIs/stats
+    document.querySelectorAll(".cn-kpi-card .h2, .cn-hero .h3").forEach((el) => {
+        const raw = el.textContent.trim();
+        const match = raw.match(/^(\d+)(\+?)$/);
+        if (!match) return;
+        const target = parseInt(match[1], 10);
+        const suffix = match[2] || "";
+        if (!target || target > 50000) return;
+        let current = 0;
+        const steps = 18;
+        const inc = Math.max(1, Math.ceil(target / steps));
+        const timer = setInterval(() => {
+            current += inc;
+            if (current >= target) {
+                el.textContent = `${target}${suffix}`;
+                clearInterval(timer);
+            } else {
+                el.textContent = `${current}${suffix}`;
+            }
+        }, 22);
+    });
 });

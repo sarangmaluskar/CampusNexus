@@ -30,7 +30,7 @@
                         <td class="fw-semibold">{{ c.name }}</td>
                         <td>{{ c.department_name }}</td>
                         <td>{{ c.duration_years }} Years</td>
-                        <td>${{ c.tuition_fee|floatformat:0 }}</td>
+                        <td>₹{{ c.tuition_fee|floatformat:0 }}</td>
                         <td class="text-end"><a href="{% url 'admission_apply' %}" class="btn btn-sm cn-btn-purple">Apply</a></td>
                     </tr>
                     {% endfor %}

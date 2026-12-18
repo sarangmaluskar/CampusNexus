@@ -26,7 +26,7 @@
                     <td><div class="fw-semibold">{{ c.name }}</div><small class="text-muted">{{ c.description|truncatechars:60 }}</small></td>
                     <td>{{ c.department_name }}</td>
                     <td>{{ c.duration_years }} Yrs / {{ c.total_semesters }} Sems</td>
-                    <td>${{ c.tuition_fee|floatformat:0 }}</td>
+                    <td>₹{{ c.tuition_fee|floatformat:0 }}</td>
                     <td class="text-end">
                         <form method="post" class="d-inline" data-confirm="Delete course?">
                             {% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="course_id" value="{{ c.id }}">
@@ -56,7 +56,7 @@
             <div class="row g-2">
                 <div class="col-4"><label class="form-label small fw-semibold">Years</label><input type="number" name="duration_years" value="4" class="form-control"></div>
                 <div class="col-4"><label class="form-label small fw-semibold">Semesters</label><input type="number" name="total_semesters" value="8" class="form-control"></div>
-                <div class="col-4"><label class="form-label small fw-semibold">Tuition ($)</label><input type="number" name="tuition_fee" value="45000" class="form-control"></div>
+                <div class="col-4"><label class="form-label small fw-semibold">Tuition (₹)</label><input type="number" name="tuition_fee" value="125000" class="form-control"></div>
             </div>
             <div><label class="form-label small fw-semibold">Description</label><textarea name="description" rows="2" class="form-control"></textarea></div>
         </div>

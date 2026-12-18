@@ -112,7 +112,7 @@ def manage_courses_view(request):
             dept_id = to_object_id(request.POST.get("department_id"))
             duration_years = validate_int(request.POST.get("duration_years", 4), 4, 1, 6)
             total_semesters = validate_int(request.POST.get("total_semesters", 8), 8, 1, 12)
-            tuition_fee = validate_int(request.POST.get("tuition_fee", 45000), 45000, 0, 5000000)
+            tuition_fee = validate_int(request.POST.get("tuition_fee", 125000), 125000, 0, 5000000)
             description = sanitize_text(request.POST.get("description"), 600)
             if not name or not code or not dept_id:
                 messages.error(request, "Course name, code, and department are required.")

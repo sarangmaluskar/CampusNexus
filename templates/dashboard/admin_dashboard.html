@@ -42,7 +42,7 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="small text-muted fw-semibold">Fees Collected</div>
-                    <div class="h2 fw-bold mb-0 mt-1">${{ analytics.kpis.total_fee_collected|floatformat:0 }}</div>
+                    <div class="h2 fw-bold mb-0 mt-1">₹{{ analytics.kpis.total_fee_collected|floatformat:0 }}</div>
                 </div>
                 <div class="cn-kpi-icon bg-purple-soft"><i class="fa-solid fa-sack-dollar"></i></div>
             </div>
@@ -69,7 +69,7 @@
     <div class="col-md-6 col-xl-3"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Pass vs Fail Rate</h6><canvas id="chartPassFail" height="210"></canvas></div></div>
 
     <div class="col-lg-6"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Academic Grade Performance</h6><canvas id="chartGrades" height="160"></canvas></div></div>
-    <div class="col-lg-6"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Monthly Fee Collection ($)</h6><canvas id="chartFees" height="160"></canvas></div></div>
+    <div class="col-lg-6"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Monthly Fee Collection (₹)</h6><canvas id="chartFees" height="160"></canvas></div></div>
 
     <div class="col-lg-6"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Admissions Pipeline</h6><canvas id="chartAdmissions" height="150"></canvas></div></div>
     <div class="col-lg-6"><div class="cn-card p-3 h-100"><h6 class="fw-bold mb-3">Library Inventory Status</h6><canvas id="chartLibrary" height="150"></canvas></div></div>
@@ -165,7 +165,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     new Chart(document.getElementById("chartFees"), {
         type: "line",
-        data: { labels: charts.monthly_fees.labels, datasets: [{ label: "Collected ($)", data: charts.monthly_fees.data, borderColor: "#6D28D9", backgroundColor: "rgba(109,40,217,0.15)", fill: true, tension: 0.35 }] },
+        data: { labels: charts.monthly_fees.labels, datasets: [{ label: "Collected (₹)", data: charts.monthly_fees.data, borderColor: "#6D28D9", backgroundColor: "rgba(109,40,217,0.15)", fill: true, tension: 0.35 }] },
         options: { scales: { y: { beginAtZero: true } } }
     });
 

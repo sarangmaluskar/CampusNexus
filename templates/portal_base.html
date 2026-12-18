@@ -45,6 +45,7 @@
                 <a href="{% url 'mark_attendance' %}" class="cn-nav-item {% if '/attendance/' in request.path %}active{% endif %}"><i class="fa-solid fa-clipboard-user"></i><span class="cn-sidebar-text">Attendance</span></a>
                 <a href="{% url 'manage_exams' %}" class="cn-nav-item {% if '/examinations/manage' in request.path %}active{% endif %}"><i class="fa-solid fa-file-signature"></i><span class="cn-sidebar-text">Examinations</span></a>
                 <a href="{% url 'upload_marks' %}" class="cn-nav-item {% if '/examinations/marks' in request.path %}active{% endif %}"><i class="fa-solid fa-award"></i><span class="cn-sidebar-text">Marks &amp; Results</span></a>
+                <a href="{% url 'academic_calendar' %}" class="cn-nav-item {% if '/calendar/' in request.path %}active{% endif %}"><i class="fa-solid fa-calendar-days"></i><span class="cn-sidebar-text">Academic Calendar</span></a>
 
                 <div class="cn-sidebar-section">Operations</div>
                 <a href="{% url 'manage_fees' %}" class="cn-nav-item {% if '/fees/' in request.path %}active{% endif %}"><i class="fa-solid fa-credit-card"></i><span class="cn-sidebar-text">Fees &amp; Payments</span></a>
@@ -63,9 +64,11 @@
                 <a href="{% url 'faculty_assignments' %}" class="cn-nav-item {% if '/faculty/assignments' in request.path %}active{% endif %}"><i class="fa-solid fa-tasks"></i><span class="cn-sidebar-text">Assignments</span></a>
                 <a href="{% url 'study_materials' %}" class="cn-nav-item {% if '/materials/' in request.path %}active{% endif %}"><i class="fa-solid fa-folder-open"></i><span class="cn-sidebar-text">Study Materials</span></a>
                 <a href="{% url 'faculty_analytics' %}" class="cn-nav-item {% if '/faculty/analytics' in request.path %}active{% endif %}"><i class="fa-solid fa-chart-line"></i><span class="cn-sidebar-text">Performance Analytics</span></a>
+                <div class="cn-sidebar-section">Schedule &amp; Campus</div>
                 <a href="{% url 'timetable' %}" class="cn-nav-item {% if '/timetable/' in request.path %}active{% endif %}"><i class="fa-solid fa-calendar-week"></i><span class="cn-sidebar-text">Timetable</span></a>
                 <a href="{% url 'leave_requests' %}" class="cn-nav-item {% if '/leave/' in request.path %}active{% endif %}"><i class="fa-solid fa-envelope-open-text"></i><span class="cn-sidebar-text">Leave Requests</span></a>
                 <a href="{% url 'announcements_hub' %}" class="cn-nav-item {% if '/announcements/' in request.path %}active{% endif %}"><i class="fa-solid fa-bullhorn"></i><span class="cn-sidebar-text">Announcements</span></a>
+                <a href="{% url 'academic_calendar' %}" class="cn-nav-item {% if '/calendar/' in request.path %}active{% endif %}"><i class="fa-solid fa-calendar-days"></i><span class="cn-sidebar-text">Academic Calendar</span></a>
                 <a href="{% url 'my_library' %}" class="cn-nav-item {% if '/library/' in request.path %}active{% endif %}"><i class="fa-solid fa-book"></i><span class="cn-sidebar-text">Library</span></a>
 
             {% else %}
@@ -75,6 +78,7 @@
                 <a href="{% url 'student_id_card' %}" class="cn-nav-item {% if '/student/id-card' in request.path %}active{% endif %}"><i class="fa-solid fa-address-card"></i><span class="cn-sidebar-text">Digital ID Card</span></a>
                 <a href="{% url 'student_attendance' %}" class="cn-nav-item {% if '/attendance/my' in request.path %}active{% endif %}"><i class="fa-solid fa-calendar-check"></i><span class="cn-sidebar-text">Attendance</span></a>
                 <a href="{% url 'student_results' %}" class="cn-nav-item {% if '/examinations/my-results' in request.path %}active{% endif %}"><i class="fa-solid fa-graduation-cap"></i><span class="cn-sidebar-text">Results &amp; CGPA</span></a>
+                <div class="cn-sidebar-section">Learning &amp; Campus</div>
                 <a href="{% url 'timetable' %}" class="cn-nav-item {% if '/timetable/' in request.path %}active{% endif %}"><i class="fa-solid fa-clock"></i><span class="cn-sidebar-text">Class Timetable</span></a>
                 <a href="{% url 'student_assignments' %}" class="cn-nav-item {% if '/student/assignments' in request.path %}active{% endif %}"><i class="fa-solid fa-file-arrow-up"></i><span class="cn-sidebar-text">Assignments</span></a>
                 <a href="{% url 'study_materials' %}" class="cn-nav-item {% if '/materials/' in request.path %}active{% endif %}"><i class="fa-solid fa-book-bookmark"></i><span class="cn-sidebar-text">Study Materials</span></a>

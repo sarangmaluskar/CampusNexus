@@ -105,7 +105,7 @@ def seed_database(reset: bool = True):
             "department_id": dept_ids["CSE"],
             "duration_years": 4,
             "total_semesters": 8,
-            "tuition_fee": 48000,
+            "tuition_fee": 145000,
             "description": "Core computer science degree covering systems, databases, security, and full-stack engineering.",
             "created_at": now,
         },
@@ -115,7 +115,7 @@ def seed_database(reset: bool = True):
             "department_id": dept_ids["AIDS"],
             "duration_years": 4,
             "total_semesters": 8,
-            "tuition_fee": 52000,
+            "tuition_fee": 160000,
             "description": "Hands-on undergraduate program in machine learning, neural architectures, and data engineering.",
             "created_at": now,
         },
@@ -125,7 +125,7 @@ def seed_database(reset: bool = True):
             "department_id": dept_ids["ECE"],
             "duration_years": 4,
             "total_semesters": 8,
-            "tuition_fee": 44000,
+            "tuition_fee": 135000,
             "description": "Hardware-software co-design, microcontrollers, VLSI, and wireless sensor networks.",
             "created_at": now,
         },
@@ -135,7 +135,7 @@ def seed_database(reset: bool = True):
             "department_id": dept_ids["MGMT"],
             "duration_years": 2,
             "total_semesters": 4,
-            "tuition_fee": 56000,
+            "tuition_fee": 185000,
             "description": "Executive business program for product managers and engineering leaders.",
             "created_at": now,
         },
@@ -145,7 +145,7 @@ def seed_database(reset: bool = True):
         res = db.courses.insert_one(c)
         course_ids[c["code"]] = res.inserted_id
 
-    # 3. Admin User
+    # 3. Admin Users
     admin_uid = db.users.insert_one(
         {
             "username": "admin",
@@ -167,6 +167,27 @@ def seed_database(reset: bool = True):
             "updated_at": now,
         }
     ).inserted_id
+    db.users.insert_one(
+        {
+            "username": "sarang",
+            "email": "saranggamer88@gmail.com",
+            "full_name": "Sarang Maluskar",
+            "role": "admin",
+            "password_hash": hash_password("Admin@123"),
+            "permissions": [
+                "export_reports",
+                "manage_admissions",
+                "manage_fees",
+                "manage_library",
+                "publish_announcements",
+                "manage_exams",
+            ],
+            "is_active": True,
+            "avatar_url": "",
+            "created_at": now,
+            "updated_at": now,
+        }
+    )
 
     # 4. Faculty Users & Profiles
     faculty_specs = [
@@ -238,28 +259,94 @@ def seed_database(reset: bool = True):
         ).inserted_id
         subject_ids[code] = sid
 
-    # 6. Students
-    student_specs = [
-        ("aarav_sharma", "student@campusnexus.edu", "Aarav Sharma", "CN2026CSE001", "BTECH-CSE", "CSE", 3, 2025),
-        ("maya_lin", "maya.lin@campusnexus.edu", "Maya Lin", "CN2026CSE002", "BTECH-CSE", "CSE", 3, 2025),
-        ("liam_patel", "liam.patel@campusnexus.edu", "Liam Patel", "CN2026CSE003", "BTECH-CSE", "CSE", 3, 2025),
-        ("sophia_ross", "sophia.ross@campusnexus.edu", "Sophia Ross", "CN2026CSE004", "BTECH-CSE", "CSE", 3, 2025),
-        ("noah_kim", "noah.kim@campusnexus.edu", "Noah Kim", "CN2026AI005", "BTECH-AI", "AIDS", 3, 2025),
-        ("zara_khan", "zara.khan@campusnexus.edu", "Zara Khan", "CN2026AI006", "BTECH-AI", "AIDS", 3, 2025),
-        ("ethan_brooks", "ethan.brooks@campusnexus.edu", "Ethan Brooks", "CN2026ECE007", "BTECH-ECE", "ECE", 3, 2025),
-        ("chloe_davis", "chloe.davis@campusnexus.edu", "Chloe Davis", "CN2026ECE008", "BTECH-ECE", "ECE", 3, 2025),
-        ("oliver_wright", "oliver.wright@campusnexus.edu", "Oliver Wright", "CN2026MBA009", "MBA-TECH", "MGMT", 2, 2025),
-        ("ananya_iyer", "ananya.iyer@campusnexus.edu", "Ananya Iyer", "CN2026CSE010", "BTECH-CSE", "CSE", 3, 2025),
+    # 6. Students (50 realistic student records across all departments)
+    student_password_hash = hash_password("Student@123")
+    indian_names = [
+        ("Aarav Sharma", "Male", "student@campusnexus.edu"),
+        ("Ananya Iyer", "Female", "ananya.iyer@campusnexus.edu"),
+        ("Rohan Kulkarni", "Male", "rohan.kulkarni@campusnexus.edu"),
+        ("Diya Nair", "Female", "diya.nair@campusnexus.edu"),
+        ("Vivaan Patel", "Male", "vivaan.patel@campusnexus.edu"),
+        ("Ishita Verma", "Female", "ishita.verma@campusnexus.edu"),
+        ("Aditya Deshmukh", "Male", "aditya.deshmukh@campusnexus.edu"),
+        ("Kavya Menon", "Female", "kavya.menon@campusnexus.edu"),
+        ("Arjun Reddy", "Male", "arjun.reddy@campusnexus.edu"),
+        ("Meera Joshi", "Female", "meera.joshi@campusnexus.edu"),
+        ("Siddharth Gupta", "Male", "siddharth.gupta@campusnexus.edu"),
+        ("Neha Choudhary", "Female", "neha.choudhary@campusnexus.edu"),
+        ("Kabir Malhotra", "Male", "kabir.malhotra@campusnexus.edu"),
+        ("Pooja Bansal", "Female", "pooja.bansal@campusnexus.edu"),
+        ("Pranav Kapoor", "Male", "pranav.kapoor@campusnexus.edu"),
+        ("Riya Sen", "Female", "riya.sen@campusnexus.edu"),
+        ("Karan Mehta", "Male", "karan.mehta@campusnexus.edu"),
+        ("Sneha Tiwari", "Female", "sneha.tiwari@campusnexus.edu"),
+        ("Harshvardhan Rao", "Male", "harsh.rao@campusnexus.edu"),
+        ("Tanvi Gokhale", "Female", "tanvi.gokhale@campusnexus.edu"),
+        ("Yash Agarwal", "Male", "yash.agarwal@campusnexus.edu"),
+        ("Aditi Mishra", "Female", "aditi.mishra@campusnexus.edu"),
+        ("NikhilSaxena", "Male", "nikhil.saxena@campusnexus.edu"),
+        ("Shreya Banerjee", "Female", "shreya.banerjee@campusnexus.edu"),
+        ("Devansh Bhatia", "Male", "devansh.bhatia@campusnexus.edu"),
+        ("Aishwarya Hegde", "Female", "aishwarya.hegde@campusnexus.edu"),
+        ("Omkar Pawar", "Male", "omkar.pawar@campusnexus.edu"),
+        ("Nandini Pillai", "Female", "nandini.pillai@campusnexus.edu"),
+        ("Reyansh Khanna", "Male", "reyansh.khanna@campusnexus.edu"),
+        ("Sanya Chatterjee", "Female", "sanya.chatterjee@campusnexus.edu"),
+        ("Varun Shetty", "Male", "varun.shetty@campusnexus.edu"),
+        ("Kriti Sinha", "Female", "kriti.sinha@campusnexus.edu"),
+        ("Aryan Chauhan", "Male", "aryan.chauhan@campusnexus.edu"),
+        ("Mansi Kulkarni", "Female", "mansi.kulkarni@campusnexus.edu"),
+        ("Tushar Deshpande", "Male", "tushar.deshpande@campusnexus.edu"),
+        ("Pallavi Sawant", "Female", "pallavi.sawant@campusnexus.edu"),
+        ("Manav Rathi", "Male", "manav.rathi@campusnexus.edu"),
+        ("Bhavna Solanki", "Female", "bhavna.solanki@campusnexus.edu"),
+        ("Rishabh Jain", "Male", "rishabh.jain@campusnexus.edu"),
+        ("Garima Thakur", "Female", "garima.thakur@campusnexus.edu"),
+        ("Mayank Dubey", "Male", "mayank.dubey@campusnexus.edu"),
+        ("Zoya Khan", "Female", "zoya.khan@campusnexus.edu"),
+        ("Samarth Patil", "Male", "samarth.patil@campusnexus.edu"),
+        ("Nidhi Upadhyay", "Female", "nidhi.upadhyay@campusnexus.edu"),
+        ("Akash Bhardwaj", "Male", "akash.bhardwaj@campusnexus.edu"),
+        ("Ritika Ghosh", "Female", "ritika.ghosh@campusnexus.edu"),
+        ("Chirag Vyas", "Male", "chirag.vyas@campusnexus.edu"),
+        ("Simran Kaur", "Female", "simran.kaur@campusnexus.edu"),
+        ("Vedant Gokhale", "Male", "vedant.gokhale@campusnexus.edu"),
+        ("maya_lin", "Female", "maya.lin@campusnexus.edu"),
     ]
+    # Clean display name for entry 23 & 50
+    indian_names[22] = ("Nikhil Saxena", "Male", "nikhil.saxena@campusnexus.edu")
+    indian_names[49] = ("Maya Lin", "Female", "maya.lin@campusnexus.edu")
+
+    cities = ["Pune, Maharashtra", "Bengaluru, Karnataka", "Mumbai, Maharashtra", "Hyderabad, Telangana", "New Delhi, Delhi", "Chennai, Tamil Nadu", "Ahmedabad, Gujarat"]
+    program_distribution = (
+        [("BTECH-CSE", "CSE", 3)] * 18
+        + [("BTECH-AI", "AIDS", 3)] * 14
+        + [("BTECH-ECE", "ECE", 3)] * 10
+        + [("MBA-TECH", "MGMT", 2)] * 8
+    )
+
     student_records = []
-    for uname, email, fname, stu_id, ccode, dcode, sem, batch in student_specs:
+    for idx, ((fname, gender, email), (ccode, dcode, sem)) in enumerate(zip(indian_names, program_distribution), start=1):
+        uname = email.split("@")[0].replace(".", "_")
+        if idx == 1:
+            uname = "aarav_sharma"
+        stu_id = f"CN2026{dcode[:3]}{idx:03d}"
+        if ccode == "BTECH-CSE":
+            stu_id = f"CN2026CSE{idx:03d}"
+        elif ccode == "BTECH-AI":
+            stu_id = f"CN2026AI{idx:03d}"
+        elif ccode == "BTECH-ECE":
+            stu_id = f"CN2026ECE{idx:03d}"
+        else:
+            stu_id = f"CN2026MBA{idx:03d}"
+
         uid = db.users.insert_one(
             {
                 "username": uname,
                 "email": email,
                 "full_name": fname,
                 "role": "student",
-                "password_hash": hash_password("Student@123"),
+                "password_hash": student_password_hash,
                 "permissions": [],
                 "is_active": True,
                 "avatar_url": "",
@@ -267,22 +354,25 @@ def seed_database(reset: bool = True):
                 "updated_at": now,
             }
         ).inserted_id
+        dob_year = 2004 + (idx % 3)
+        dob_month = 1 + (idx % 12)
+        dob_day = 1 + (idx % 27)
         soid = db.students.insert_one(
             {
                 "student_id": stu_id,
                 "user_id": uid,
                 "full_name": fname,
                 "email": email,
-                "phone": "+1 555 340 9012",
-                "dob": "2005-04-18",
-                "gender": "Prefer not to say",
-                "address": "42 University Avenue, Tech Valley, CA",
-                "guardian_name": "Parent / Guardian",
-                "guardian_phone": "+1 555 340 9000",
+                "phone": f"+91 98{10000000 + idx * 71357:08d}"[:14],
+                "dob": f"{dob_year}-{dob_month:02d}-{dob_day:02d}",
+                "gender": gender,
+                "address": f"{10 + idx} MG Road, {cities[idx % len(cities)]}",
+                "guardian_name": f"Mr./Mrs. {fname.split()[-1]}",
+                "guardian_phone": f"+91 97{20000000 + idx * 54321:08d}"[:14],
                 "department_id": dept_ids[dcode],
                 "course_id": course_ids[ccode],
                 "semester": sem,
-                "batch_year": batch,
+                "batch_year": 2025,
                 "enrollment_status": "active",
                 "avatar_url": "",
                 "created_at": now,
@@ -439,13 +529,19 @@ def seed_database(reset: bool = True):
             }
         )
 
-    # 11. Fees & Payments (spread across months for Monthly Fee Collection chart)
+    # 11. Fees & Payments in Indian Rupees (spread across months for Monthly Fee Collection chart)
     months = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]
+    sem_fee_map = {
+        "BTECH-CSE": 72500.0,
+        "BTECH-AI": 80000.0,
+        "BTECH-ECE": 67500.0,
+        "MBA-TECH": 92500.0,
+    }
     for idx, stu in enumerate(student_records):
         inv_no = f"INV-2026-{stu['student_id']}"
-        total_amt = 24000.0
+        total_amt = sem_fee_map.get(stu["course_code"], 72500.0)
         is_paid = idx % 3 != 0
-        paid_amt = total_amt if is_paid else 12000.0
+        paid_amt = total_amt if is_paid else round(total_amt * 0.5, 2)
         fee_status = "paid" if is_paid else "partial"
         fid = db.fees.insert_one(
             {
@@ -470,9 +566,9 @@ def seed_database(reset: bool = True):
                 "student_id": stu["_id"],
                 "student_code": stu["student_id"],
                 "amount": paid_amt,
-                "payment_method": "Bank Transfer",
-                "reference_no": f"TXN-SEED-{9000 + idx}",
-                "recorded_by": "Dr. Evelyn Harper",
+                "payment_method": "UPI / NetBanking" if idx % 2 == 0 else "Bank Transfer",
+                "reference_no": f"TXN-INR-{9000 + idx}",
+                "recorded_by": "Sarang Maluskar",
                 "paid_at": now,
                 "paid_month": months[idx % len(months)],
             }

@@ -99,7 +99,7 @@ def manage_library_view(request):
                     due_dt = date.fromisoformat(tx["due_date"])
                     overdue_days = (date.today() - due_dt).days
                     if overdue_days > 0:
-                        fine = overdue_days * 2
+                        fine = overdue_days * 10
                 except Exception:
                     fine = 0
 
@@ -117,7 +117,7 @@ def manage_library_view(request):
                 books_col.update_one({"_id": tx["book_id"]}, {"$inc": {"available_copies": 1}})
                 messages.success(
                     request,
-                    f"Book returned. Overdue fine: ${fine}." if fine else "Book returned on time.",
+                    f"Book returned. Overdue fine: ₹{fine}." if fine else "Book returned on time.",
                 )
         return redirect("manage_library")
 

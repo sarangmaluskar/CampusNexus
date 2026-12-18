@@ -227,7 +227,7 @@ def manage_admissions_view(request):
                 ).inserted_id
 
                 # Generate Semester 1 tuition invoice automatically
-                tuition = int(course_doc.get("tuition_fee", 45000)) if course_doc else 45000
+                tuition = int(course_doc.get("tuition_fee", 125000)) if course_doc else 125000
                 inv_no = f"INV-{datetime.now().year}-{student_id}"
                 get_collection("fees").insert_one(
                     {

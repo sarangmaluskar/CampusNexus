@@ -272,6 +272,7 @@ a {
 .cn-nav-item:hover {
     background: rgba(255, 255, 255, 0.08);
     color: #ffffff;
+    transform: translateX(4px);
 }
 
 .cn-nav-item.active {
@@ -411,7 +412,7 @@ a {
 @keyframes fadeSlideUp {
     from {
         opacity: 0;
-        transform: translateY(12px);
+        transform: translateY(14px);
     }
     to {
         opacity: 1;
@@ -419,8 +420,59 @@ a {
     }
 }
 
+@keyframes cnFloat {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+@keyframes cnPulseSoft {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.35);
+    }
+    50% {
+        box-shadow: 0 0 0 8px rgba(124, 58, 237, 0);
+    }
+}
+
 .cn-animate-in {
-    animation: fadeSlideUp 0.35s ease-out both;
+    animation: fadeSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cn-hero img {
+    animation: cnFloat 5.5s ease-in-out infinite;
+}
+
+.cn-brand-badge {
+    animation: cnPulseSoft 3.5s ease-in-out infinite;
+}
+
+.cn-kpi-card,
+.cn-card-hover {
+    animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.table tbody tr {
+    transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.btn {
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.btn:active {
+    transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 
 @media print {
