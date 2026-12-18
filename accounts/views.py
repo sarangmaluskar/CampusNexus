@@ -253,7 +253,11 @@ def google_login_view(request):
         return redirect("login")
 
     state = secrets.token_urlsafe(32)
+    requested_role = sanitize_text(request.GET.get("role", ""), 20)
+    if requested_role not in ("student", "faculty", "admin"):
+        requested_role = ""
     request.session["google_oauth_state"] = state
+    request.session["google_oauth_role"] = requested_role
     params = urllib.parse.urlencode(
         {
             "client_id": client_id,
@@ -305,6 +309,7 @@ def google_callback_view(request):
         return redirect("login")
 
     expected_state = request.session.pop("google_oauth_state", None)
+    expected_role = request.session.pop("google_oauth_role", "") or None
     received_state = request.GET.get("state", "")
     code = request.GET.get("code", "")
 
@@ -341,12 +346,22 @@ def google_callback_view(request):
             if not user_doc.get("is_active", True):
                 messages.error(request, "Your account is currently deactivated. Contact the administrator.")
                 return redirect("login")
+            if expected_role and user_doc.get("role") != expected_role:
+                messages.error(request, f"This portal is restricted to {expected_role.title()} accounts.")
+                return redirect(f"/accounts/login/{expected_role}/")
             if picture and not user_doc.get("avatar_url"):
                 users_col.update_one({"_id": user_doc["_id"]}, {"$set": {"avatar_url": picture}})
                 user_doc["avatar_url"] = picture
             login_user(request, user_doc)
             messages.success(request, f"Signed in with Google as {user_doc.get('full_name', email)}!")
             return redirect(role_dashboard_url(user_doc.get("role", "student")))
+
+        if expected_role in ("admin", "faculty"):
+            messages.error(
+                request,
+                f"No {expected_role.title()} account is registered for {email}. Please contact the administrator.",
+            )
+            return redirect(f"/accounts/login/{expected_role}/")
 
         # Auto-provision a new Student account for first-time Google visitors
         from admissions.views import generate_unique_student_id

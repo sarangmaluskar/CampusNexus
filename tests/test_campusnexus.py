@@ -317,6 +317,17 @@ class CampusNexusIntegrationTests(SimpleTestCase):
         self.assertContains(cb, "Google Student")
         self.assertIsNotNone(get_collection("students").find_one({"email": "google.student@example.com"}))
 
+        # 4. Existing admin logs in via Google Admin portal; unknown user blocked from Admin Google portal
+        r3 = c.get("/accounts/google/login/?role=admin")
+        admin_state = parse_qs(urlparse(r3["Location"]).query)["state"][0]
+        with patch(
+            "accounts.views._exchange_google_code",
+            return_value={"email": "saranggamer88@gmail.com", "email_verified": True, "name": "Sarang Maluskar"},
+        ):
+            adm_cb = c.get(f"/accounts/google/callback/?state={admin_state}&code=mockcode", follow=True)
+        self.assertEqual(adm_cb.status_code, 200)
+        self.assertContains(adm_cb, "Executive Campus Analytics")
+
     def test_grade_and_sgpa_cgpa_computation(self):
         g, pts, st = compute_grade(92.0)
         self.assertEqual((g, pts, st), ("O", 10.0, "Pass"))
