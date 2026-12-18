@@ -40,7 +40,7 @@ from database.validators import (
 
 def _handle_login(request, portal_role: str | None = None):
     user = getattr(request, "mongo_user", None)
-    if user and user.is_authenticated:
+    if user and user.is_authenticated and (portal_role is None or user.role == portal_role):
         return redirect(role_dashboard_url(user.role))
 
     active_tab = portal_role or sanitize_text(request.GET.get("role", "student"), 20) or "student"
